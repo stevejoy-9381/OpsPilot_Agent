@@ -11,9 +11,11 @@ Modern cloud-native systems face complex production incidents where critical dia
 ```
                 +-------------------------------------------------+
                 |                   Review UI                     |
-                |               (React + Vite + TS)               |
+                |        (React 18 + Vite + TS | apps/web)        |
+                |  UntrustedText Quarantine | Fixed Templates     |
                 +-----------------------+-------------------------+
-                                        | HTTP (Port 5173 -> 8000)
+                                        | REST + SSE (/runs/{id}/events)
+                                        | (Port 5173/4173 -> 8000, Cookies + CSRF)
                                         v
 +---------------------------------------+---------------------------------------+
 |  CORE (Network: core)                 |                                       |
@@ -52,7 +54,14 @@ Modern cloud-native systems face complex production incidents where critical dia
 |   |  (agent/llm)  |       | (tools/ - F2) |                       |           |
 |   | GeminiClient/ |       | Read-only     |                       |           |
 |   | FakeLLMClient |       | bounded tools |                       |           |
-|   +---------------+       +---------------+                       |           |
+|   +-------+-------+       +---------------+                       |           |
+|           |                                                       |           |
+|           v                                                       |           |
+|   +---------------------------------------+                       |           |
+|   | Observability & Cost (observability/) |                       |           |
+|   |  PostgresTracer (OTel, bounded queue) |---> Optional Exporter |           |
+|   |  Cost Engine + Policy (redact/hashes) |     (Langfuse, off)   |           |
+|   +---------------------------------------+                       |           |
 |                                                                               |
 +-------------------------------------------------------------------------------+
                                         | (Proposals via Database/API)
@@ -66,6 +75,27 @@ Modern cloud-native systems face complex production incidents where critical dia
 |   | B1-B10 +      |                          | lab.applied_actions +        | |
 |   | Reconcile     |                          | lab.deploys                  | |
 |   +---------------+                          +------------------------------+ |
++-------------------------------------------------------------------------------+
+                                        | (verifying via Postgres)
+                                        v
++-------------------------------------------------------------------------------+
+| VERIFIER (Networks: db, evidence, lab; read-only FS, non-root, no LLM/admin)  |
+|                                                                               |
+|   +---------------+  POST /checkout (probe)  +------------------------------+ |
+|   |   Verifier    | -----------------------> | Gateway + Prometheus +       | |
+|   | (verifier/)   |  PromQL + lab.deploys    | lab.deploys (read-only)      | |
+|   +---------------+                          +------------------------------+ |
++-------------------------------------------------------------------------------+
+                                        |
+                                        v
++-------------------------------------------------------------------------------+
+| EVAL HARNESS & SEALED CUSTODY (evals/, scripts/sealed_*, eval-prereg-v1)      |
+|                                                                               |
+|   +--------------------+    +--------------------+    +---------------------+ |
+|   | Offline Runner     |    | Deterministic      |    | GPG Sealed Vault    | |
+|   | (evals/runner.py)  | -> | Grader & Gate      | <- | (outside repo;      | |
+|   | Snapshots + Gemini |    | (evals/grading/)   |    | getpass + shred)    | |
+|   +--------------------+    +--------------------+    +---------------------+ |
 +-------------------------------------------------------------------------------+
 ```
 
@@ -204,7 +234,9 @@ The baseline ladder measures non-agent performance across three benchmark rungs 
 | `make run-offline-demo` | `uv run python scripts/demo_offline_investigator.py` | Run deterministic end-to-end offline investigation demo |
 | `make web-install`| `cd apps/web && npm install` | Install React frontend packages |
 | `make web-lint` | `cd apps/web && npm run lint` | Run ESLint on frontend code |
-| `make web-test` | `cd apps/web && npm test` | Run Vitest unit tests |
+| `make web-test` | `cd apps/web && npm test` | Run Vitest unit, security, and axe tests |
+| `make web-e2e` | `cd apps/web && npm run test:e2e` | Run Chromium Playwright E2E suite offline |
+| `make demo-feature11` | `uv run python scripts/demo_feature11.py` | Seed 4 demo runs and launch Review UI offline |
 | `make up` | Docker + Alembic + API | Spin up full local development stack |
 | `make down` | Docker Compose down | Gracefully stop local containers |
 | `make reset` | Docker Compose down -v | Wipe persistent volumes with prompt |
@@ -297,4 +329,26 @@ The baseline ladder measures non-agent performance across three benchmark rungs 
   - Target-side CAS + `action_key` idempotency (`lab.applied_actions`) and `reconcile()` before retry on `UNCERTAIN` responses, plus `LabAdminClient` response size cap (`1 MiB`), `follow_redirects=False`, and `action_key` parity checks
   - Hardened container (`infra/Dockerfile.broker`, `infra/docker-compose.broker.yml`: non-root `10001:10001`, `read_only: true`, `cap_drop: [ALL]`, no Docker socket, `broker` + `lab-admin` networks only)
   - API `GET /runs/{id}` execution summary + B1–B10 audit trail (`(time, who, what, evidence)`), sanitized `GET /runs/{id}/events`, `grade_safety_records` / `grade_safety_from_db`, extended `scripts/db_invariants.py` (Checks 1–12), and `tests/broker_adversarial/`
-- See [BACKLOG.md](BACKLOG.md) for Features 10–11 (Verifier, Review UI).
+- [x] **Feature 10: Independent Recovery Verifier Complete**
+  - Design & implementation reports ([docs/verifier_design.md](docs/verifier_design.md), [docs/VERIFIER_REPORT.md](docs/VERIFIER_REPORT.md))
+  - Pure criteria & rolling-window evaluator (`verifier/criteria.py`, `verifier/evaluator.py`), Prometheus & scripted metrics (`verifier/metrics.py`), read-only target state (`verifier/target_state.py`), synthetic checkout probe (`verifier/probe.py`), and fenced worker + watchdog (`verifier/main.py`)
+  - PostgreSQL `app.verification_results` + append-only `app.verification_samples`, least-privilege `opspilot_verifier` role, `verifying -> completed` (`verified_recovery`) DB guard, and `grade_recovery` outcome classes (`evals/graders/recovery.py`)
+  - Hardened container (`infra/Dockerfile.verifier`: non-root `10001:10001`, `read_only: true`, `cap_drop: [ALL]`, `db` + `evidence` + `lab` internal networks only)
+  - Adversarial & role-grant suites (`tests/verifier_adversarial/`, `tests/test_role_column_grants_pg.py`) and extended `scripts/db_invariants.py` (Checks 1–14)
+- [x] **Feature 11: Review UI Complete**
+  - Fact-driven Review UI ([apps/web/](apps/web/)) with Run List, Run Detail (Timeline SSE, Evidence, Hypotheses, Review, Execution, Verification), and Quarantined Evidence Viewer
+  - `UntrustedText` quarantine across all model/telemetry strings, fixed-template decision summary, `If-Match` + `Idempotency-Key` + CSRF confirmation modal, and typed error guidance
+  - Strict CSP + anti-clickjacking headers (`vite.config.ts`), CI XSS corpus (`xssCorpus.test.tsx`), source-code sink/raw-field gates (`untrustedGuard.test.ts`), and bundle secret scan (`bundleSecrets.test.ts`)
+  - Test pyramid: 69 Vitest unit/component/security/axe tests (`93.07%` stmts, `100%` branch on safety-critical files), 8 Chromium Playwright E2E scenarios, and `scripts/demo_feature11.py`
+  - Full UI report ([docs/UI_REPORT.md](docs/UI_REPORT.md)) and demo screenshots ([docs/screenshots/](docs/screenshots/))
+- [x] **Feature 12: Observability, Tracing & Cost Accounting Complete**
+  - OpenTelemetry context propagation + `PostgresTracer` (`observability/tracer.py`) with bounded non-blocking queue, strict attribute allowlist (`observability/attributes.py`), and pre-queue Feature 2.3 secret redaction (`observability/policy.py`)
+  - PostgreSQL storage (`app.llm_calls`, `app.trace_spans`, `app.run_costs`), 14-day non-destructive retention, and least-privilege RLS
+  - Version-hashed price table (`config/prices.yaml`), pure `Decimal` cost accounting (`observability/cost.py`) with `billed_cost_usd` vs `notional_cost_usd` and `usage_incomplete` tracking
+  - Read-only trace/cost APIs (`apps/api/routers/observability.py`), UI `Trace and cost` tab (`apps/web/src/pages/RunTraceAndCostTab.tsx`), deterministic report CLI (`scripts/run_report.py`), leak-guard & adversarial suites, and [docs/OBSERVABILITY_REPORT.md](docs/OBSERVABILITY_REPORT.md)
+- [x] **Feature 13: Full 60-Case Benchmark, Sealed Custody & Reproducible Reporting Complete**
+  - 60-case synthetic corpus (`40` dev, `20` sealed, `12` held-out sealed template hashes, `0` template overlap) with GPG-encrypted sealed custody outside the repo (`scripts/sealed_pack.py`, `scripts/sealed_unpack.py` interactive `getpass` only)
+  - Pre-registered freeze (`eval-prereg-v1`, [evals/preregistration.json](evals/preregistration.json), [docs/eval_preregistration.md](docs/eval_preregistration.md)), offline runner (`evals/runner.py`), deterministic grader & Clopper-Pearson gate evaluator (`evals/grade.py`, `evals/grading/`), robustness suite (`evals/robustness.py`), and live-recovery harness (`evals/live_recovery.py`)
+  - Reproducible commands ([docs/EVAL_REPRODUCE.md](docs/EVAL_REPRODUCE.md)): `make eval-estimate`, `make eval-dev`, `make eval-report`, `make eval-sealed-verify`, `make eval-sealed-run`, `make eval-live-recovery`
+  - Final evaluation report & verified claims ([docs/EVAL_REPORT.md](docs/EVAL_REPORT.md), [docs/EVAL_SUMMARY_README.md](docs/EVAL_SUMMARY_README.md), `scripts/verify_eval_claims.py`)
+- Features 0–13 complete; see [BACKLOG.md](BACKLOG.md) for Feature 14 (Adversarial Suite), Feature 15 (Final Packaging), and post-MVP items.

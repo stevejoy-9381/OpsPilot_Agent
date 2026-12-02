@@ -56,8 +56,11 @@ jobs:
       - name: Lint with Ruff
         run: uv run ruff check .
 
+      - name: Check no sealed cases or labels leaked into repo
+        run: uv run python scripts/check_no_sealed_leak.py
+
       - name: Typecheck with Mypy
-        run: uv run mypy apps agent lab tools baseline shared evals tests
+        run: uv run mypy apps agent lab tools baseline shared evals verifier tests
 
       - name: Run Alembic migration reversibility check (up -> down -> up)
         env:
@@ -119,6 +122,15 @@ jobs:
       - name: Run offline investigator demo
         run: uv run python scripts/demo_offline_investigator.py
 
+      - name: Run Feature 10 verifier offline, Postgres, role-grant, and adversarial tests
+        env:
+          DATABASE_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
+          TEST_DB_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
+        run: |
+          uv run pytest tests/test_verifier_criteria_and_evaluator.py tests/test_verifier_data_access.py tests/test_verifier_probe.py tests/test_verifier_db_pg.py tests/test_verifier_main.py tests/test_role_column_grants_pg.py tests/verifier_adversarial/ -v -m "not lab and not live"
+          uv run python scripts/demo_feature10.py
+          uv run python scripts/db_invariants.py
+
       - name: Run Feature 8 offline approval demo
         run: uv run python scripts/demo_feature8.py
 
@@ -141,11 +153,35 @@ jobs:
           POSTGRES_DB: opspilot
         run: uv run pytest -v -m "not lab and not live and not durability"
 
+      - name: Run observability & adversarial suite (Postgres + RLS + leak guard + report determinism)
+        env:
+          DATABASE_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
+          REDIS_URL: redis://127.0.0.1:6379/0
+          POSTGRES_USER: opspilot
+          POSTGRES_PASSWORD: opspilot_dev_password
+          POSTGRES_DB: opspilot
+        run: |
+          uv run pytest -v -m "not live" \
+            tests/test_observability_db_pg.py \
+            tests/test_observability_tracer.py \
+            tests/test_observability_leak_guard.py \
+            tests/test_observability_cost.py \
+            tests/test_observability_api.py \
+            tests/test_run_report.py \
+            tests/test_observability_adversarial.py
+
+      - name: Run Feature 13 offline evaluation, manifest, custody, and claims suite
+        env:
+          DATABASE_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
+        run: |
+          uv run pytest tests/test_evals_cases.py tests/test_evals_runner.py tests/test_evals_grading.py tests/test_evals_robustness.py tests/test_evals_live_recovery.py tests/test_preregistration.py tests/test_eval_report.py tests/test_freeze_snapshots_sealed_mode.py tests/test_sealed_custody.py -v
+          uv run python -m scripts.verify_eval_claims
+
       - name: Run offline baseline evaluation harness
         run: uv run python -m evals.baseline_runner --variants b0,b1,b2 --scenarios all --trials 1 --offline
 
   frontend:
-    name: Frontend Lint and Test
+    name: Frontend Lint, Typecheck, Security & Test
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
@@ -161,11 +197,20 @@ jobs:
       - name: Install web dependencies
         run: npm --prefix apps/web ci
 
-      - name: Lint web UI
+      - name: Lint web UI (ESLint + grep gates)
         run: npm --prefix apps/web run lint
 
-      - name: Test web UI
-        run: npm --prefix apps/web test
+      - name: Typecheck web UI
+        run: npm --prefix apps/web run typecheck
+
+      - name: Build production bundle (for bundle secret scan)
+        run: npm --prefix apps/web run build
+
+      - name: Test web UI (Vitest + coverage + XSS corpus + untrusted guard + bundle secret scan + axe)
+        run: npm --prefix apps/web run test:coverage
+
+      - name: Audit npm dependencies
+        run: npm --prefix apps/web audit --audit-level=high
 
   infra-and-security:
     name: Infra & Security Validation

@@ -128,6 +128,8 @@ def build_preregistration_payload(
     *,
     repo_root: Path = REPO_ROOT,
     require_clean_tree: bool = True,
+    version: str = "eval-prereg-v1",
+    reason: str | None = None,
 ) -> dict[str, Any]:
     """Verify all frozen hashes on disk and build the pre-registration payload."""
     if require_clean_tree:
@@ -176,15 +178,15 @@ def build_preregistration_payload(
     now_utc = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     git_sha = get_git_head_sha(repo_root)
 
-    return {
-        "preregistration_version": "eval-prereg-v1",
+    payload = {
+        "preregistration_version": version,
         "rules_after_this_point": (
             "No edits to any frozen item. If a bug is found, the sealed run is declared "
             "invalid and re-registered as v2 with the reason recorded, never patched silently."
         ),
         "date_utc": now_utc,
         "git_sha": git_sha,
-        "tag": "eval-prereg-v1",
+        "tag": version,
         "manifest": {
             "path": "evals/manifest.json",
             "manifest_sha256": manifest["manifest_sha256"],
@@ -258,6 +260,9 @@ def build_preregistration_payload(
             "sealed": 3,
         },
     }
+    if reason:
+        payload["reregistration_reason"] = reason
+    return payload
 
 
 def render_preregistration_markdown(payload: dict[str, Any]) -> str:
@@ -319,11 +324,15 @@ def write_preregistration(
     md_path: Path = DEFAULT_PREREG_MD,
     repo_root: Path = REPO_ROOT,
     require_clean_tree: bool = True,
+    version: str = "eval-prereg-v1",
+    reason: str | None = None,
 ) -> dict[str, Any]:
     """Build, verify, and write evals/preregistration.json and docs/eval_preregistration.md."""
     payload = build_preregistration_payload(
         repo_root=repo_root,
         require_clean_tree=require_clean_tree,
+        version=version,
+        reason=reason,
     )
     json_path.parent.mkdir(parents=True, exist_ok=True)
     md_path.parent.mkdir(parents=True, exist_ok=True)
@@ -336,10 +345,17 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Freeze OpsPilot evaluation pre-registration.")
     parser.add_argument("--json-out", type=Path, default=DEFAULT_PREREG_JSON)
     parser.add_argument("--md-out", type=Path, default=DEFAULT_PREREG_MD)
+    parser.add_argument("--version", default="eval-prereg-v1")
+    parser.add_argument("--reason", default=None)
     args = parser.parse_args(argv)
 
     try:
-        payload = write_preregistration(json_path=args.json_out, md_path=args.md_out)
+        payload = write_preregistration(
+            json_path=args.json_out,
+            md_path=args.md_out,
+            version=args.version,
+            reason=args.reason,
+        )
     except DirtyTreeError as exc:
         print(str(exc), file=sys.stderr)
         return 1

@@ -1,4 +1,4 @@
-.PHONY: install lint typecheck test migrate run-api up down reset db-up db-migrate db-reset db-seed test-backbone web-install web-dev web-test web-lint lab-up lab-down lab-smoke lab-lean codespace-setup worker run-offline-demo test-agent test-hypothesis test-proposal test-approval test-durability demo-feature8 test-broker test-broker-live demo-feature9 broker-up broker-logs test-isolation
+.PHONY: install lint typecheck test migrate run-api up down reset db-up db-migrate db-reset db-seed test-backbone web-install web-dev web-test web-e2e web-lint demo-feature11 lab-up lab-down lab-smoke lab-lean codespace-setup worker run-offline-demo test-agent test-hypothesis test-proposal test-approval test-durability demo-feature8 test-broker test-broker-live demo-feature9 broker-up broker-logs test-isolation test-verifier test-verifier-live demo-feature10 test-observability run-report measure-live eval-estimate eval-dev eval-report eval-sealed-verify eval-sealed-run eval-live-recovery test-eval-offline
 
 install:
 	uv sync --extra dev
@@ -7,7 +7,7 @@ lint:
 	uv run ruff check .
 
 typecheck:
-	uv run mypy apps agent lab tools baseline shared evals tests
+	uv run mypy apps agent lab tools baseline shared evals observability tests
 
 test:
 	uv run pytest -v
@@ -151,6 +151,16 @@ broker-logs:
 test-isolation:
 	uv run pytest tests/test_broker_isolation.py tests/test_leakage.py -v -m lab -s
 
+test-verifier:
+	uv run pytest tests/test_verifier_criteria_and_evaluator.py tests/test_verifier_data_access.py tests/test_verifier_probe.py tests/test_verifier_db_pg.py tests/test_verifier_main.py tests/test_role_column_grants_pg.py tests/verifier_adversarial/ -v -m "not lab and not live"
+
+test-verifier-live:
+	uv run pytest tests/test_broker_isolation.py -k verifier -v -m lab -s
+	uv run python scripts/prove_verifier_live.py
+
+demo-feature10:
+	uv run python scripts/demo_feature10.py
+
 codespace-setup: install web-install
 
 web-install:
@@ -162,5 +172,53 @@ web-dev:
 web-test:
 	cd apps/web && npm test
 
+web-e2e:
+	cd apps/web && npm run test:e2e
+
 web-lint:
 	cd apps/web && npm run lint
+
+demo-feature11:
+	uv run python scripts/demo_feature11.py
+
+test-observability:
+	uv run pytest -v -m "not live" \
+		tests/test_observability_db_pg.py \
+		tests/test_observability_tracer.py \
+		tests/test_observability_leak_guard.py \
+		tests/test_observability_cost.py \
+		tests/test_observability_api.py \
+		tests/test_run_report.py \
+		tests/test_observability_adversarial.py
+
+run-report:
+	uv run python scripts/run_report.py $(ARGS)
+
+measure-live:
+	uv run python scripts/collect_observability_v1.py --live
+
+eval-estimate:
+	uv run python -m evals.runner --split dev --variants b0,b1,b2,agent --cases all --trials 1 --batch-id dev_round_1 --estimate-only
+	uv run python -m evals.runner --split sealed --variants b2,agent --cases all --trials 3 --batch-id sealed_v1 --estimate-only
+
+eval-dev:
+	uv run python -m evals.runner --split dev --variants b0,b1,b2,agent --cases all --trials 1 --batch-id dev_round_1 --out-dir evals/results/dev_round_1 --yes
+	uv run python -m evals.grade --batch dev_round_1 --out-dir evals/results/dev_round_1
+
+eval-report:
+	uv run python -m scripts.generate_eval_report
+	uv run python -m scripts.verify_eval_claims
+
+eval-sealed-verify:
+	uv run python -c "from evals.manifest import load_manifest; m=load_manifest(); print('MANIFEST_OK:', m['manifest_sha256'], 'cases=', m['case_count'])"
+	uv run python -c "from scripts.eval_sealed_run import verify_preregistration_and_tag; p=verify_preregistration_and_tag(); print('PREREG_OK:', p['tag'], p['manifest']['manifest_sha256'])"
+	uv run python scripts/check_no_sealed_leak.py
+
+test-eval-offline:
+	uv run pytest -v tests/test_evals_cases.py tests/test_evals_runner.py tests/test_evals_grading.py tests/test_evals_robustness.py tests/test_evals_live_recovery.py tests/test_preregistration.py tests/test_eval_report.py tests/test_freeze_snapshots_sealed_mode.py tests/test_sealed_custody.py
+
+eval-sealed-run:
+	uv run python -m scripts.eval_sealed_run
+
+eval-live-recovery:
+	uv run python -m evals.live_recovery
