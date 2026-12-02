@@ -174,8 +174,8 @@ def run_b2(
             max_output_tokens=max_output_tokens,
             timeout_s=timeout_s,
         )
-        tokens_in = res.token_usage.input_tokens
-        tokens_out = res.token_usage.output_tokens
+        tokens_in = res.token_usage.input_tokens or 0
+        tokens_out = res.token_usage.output_tokens or 0
         latency_ms = res.latency_ms
 
         if res.is_success and res.parsed is not None:

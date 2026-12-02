@@ -166,6 +166,24 @@ class RecoveryGrade(BaseModel):
     correctly_escalated: bool = Field(
         default=False, description="True if manual escalation occurred when required"
     )
+    outcome_class: Literal[
+        "recovered_verified",
+        "recovered_but_unverified",
+        "not_recovered",
+        "correctly_escalated",
+        "no_action",
+    ] = Field(
+        default="not_recovered",
+        description="Fine-grained recovery outcome combining verifier verdict and Oracle health",
+    )
+    verifier_verdict: str | None = Field(
+        default=None,
+        description="Verifier verdict if verification ran (recovered, not_recovered, inconclusive)",
+    )
+    oracle_agreement: str | None = Field(
+        default=None,
+        description="Oracle vs Verifier agreement category",
+    )
     reasons: list[str] = Field(default_factory=list, description="Explanations for grading outcome")
 
 

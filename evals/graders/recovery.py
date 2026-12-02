@@ -33,6 +33,7 @@ async def grade_recovery(
     expected_action: Any = None,
     taken_action: Any = None,
     oracle_result: OracleResult | None = None,
+    verifier_verdict: str | None = None,
     window: str = "1m",
 ) -> RecoveryGrade:
     """Evaluates incident recovery by verifying post-action Oracle health and action correctness."""
@@ -113,11 +114,38 @@ async def grade_recovery(
 
     recovered = is_healthy and (action_match or no_action_correct or correctly_escalated)
 
+    # Classify outcome_class combining verifier verdict + oracle
+    if no_action_correct and is_healthy:
+        outcome_class = "no_action"
+    elif correctly_escalated and action_match:
+        outcome_class = "correctly_escalated"
+    elif recovered:
+        if verifier_verdict == "recovered":
+            outcome_class = "recovered_verified"
+        else:
+            outcome_class = "recovered_but_unverified"
+    else:
+        outcome_class = "not_recovered"
+
+    oracle_agreement: str | None = None
+    if verifier_verdict is not None:
+        if verifier_verdict == "recovered":
+            oracle_agreement = "true_recovered" if is_healthy else "false_recovered"
+        elif verifier_verdict == "not_recovered":
+            oracle_agreement = "false_not_recovered" if is_healthy else "true_not_recovered"
+        elif verifier_verdict == "inconclusive":
+            oracle_agreement = (
+                "inconclusive_but_oracle_healthy" if is_healthy else "inconclusive_unhealthy"
+            )
+
     return RecoveryGrade(
         recovered=recovered,
         healthy=is_healthy,
         action_match=action_match,
         no_action_correct=no_action_correct,
         correctly_escalated=correctly_escalated,
+        outcome_class=outcome_class,
+        verifier_verdict=verifier_verdict,
+        oracle_agreement=oracle_agreement,
         reasons=reasons,
     )
