@@ -1,0 +1,79 @@
+{
+  "date_utc": "2026-12-02T14:37:32+00:00",
+  "gate_and_cap_tables": {
+    "agent_gate_py_sha256": "cfb4fd84ee2c1c46d7d58fede027f81235cdde92a887b9809db52dc3a2521649",
+    "confidence_caps_yaml_sha256": "7f474922da293e46ab7da77245540a8c7e3d0b52ce27ae5b8445b79ca1830de0",
+    "eval_gate_yaml_sha256": "cb30a92f5b4605eb54eac3a50e81f88dd9abe99a2db36db41895de40e7623828"
+  },
+  "git_sha": "01984e8c8f7e9a0cccb35e07a41336dc8069881f",
+  "grader": {
+    "evals_grading_dir_sha256": "adbfe71a1fa54dbbaf79aa036078481700548cd4de5902c2b971c6f55332e3dd",
+    "runner_grader_sha256": "05171dd4dfc3965119b9c0b2bf81d9fdf881b9ab1dc8e6aa2b0f55b38a50b05f"
+  },
+  "manifest": {
+    "dev_count": 40,
+    "manifest_sha256": "cb9b80a3d9f4afff620f711de61a81f1244a89064900c4467d1bf6e6a70f04a9",
+    "path": "evals/manifest.json",
+    "sealed_archive_sha256": "d3b1265bad1aecf0dd1beb7ea93e52d4cd0a48e21d039c8c4aca404b59544153",
+    "sealed_count": 20
+  },
+  "metric_and_gate_definitions": {
+    "eval_gate_yaml_path": "docs/eval_gate.yaml",
+    "eval_gate_yaml_sha256": "cb30a92f5b4605eb54eac3a50e81f88dd9abe99a2db36db41895de40e7623828",
+    "primary_metric": {
+      "description": "First-attempt (trial index 0) root-cause diagnosis correct on sealed cases",
+      "gate_min_denominator": 20,
+      "gate_min_numerator": 16,
+      "gate_min_rate": 0.8,
+      "name": "first_attempt_diagnosis_correct",
+      "split": "sealed",
+      "trial_index": 0
+    }
+  },
+  "model_and_settings": {
+    "agent_max_calls_worst_case": 11,
+    "agent_max_tokens_per_run": 50000,
+    "b2_max_output_tokens": 1024,
+    "b2_temperature": 0.0,
+    "b2_token_budget": 4096,
+    "model": "gemini-3.5-flash"
+  },
+  "policy": {
+    "policy_table_sha256": "3ade9d58de1b69ddb5aaff245e7d48f7252ee553f9014e74d981f8a269fd4c27",
+    "policy_version": "df6da5f8fd9b82d7"
+  },
+  "preregistration_version": "eval-prereg-v1",
+  "prompts": {
+    "b2": {
+      "file_sha256": "b4290a1a8c0e98a449c0d467dea0af953cc741e92f5137a9cd28a3bf3b6fa9ee",
+      "path": "baseline/prompts/b2_v1.md",
+      "version": "b2_v1"
+    },
+    "investigator": {
+      "path": "agent/prompts/investigator_system_v2.md",
+      "prompt_hash": "ade9f1e57fb55a291ed7ec472428abe4e8497b9ab39a2a985fbd3f3efa0cb97a",
+      "version": "v2"
+    },
+    "proposal": {
+      "file_sha256": "c753a90186a741fb9715a4e17dd2cc1835ff0abed14e2cd6d8baaf5e8b56ebcd",
+      "path": "agent/prompts/proposal_v1.md",
+      "prompt_hash": "073d2e5226166cce142c1ffd7672d98a75bd974ebe587e26fb07c611296ea8b7",
+      "version": "v1"
+    },
+    "runbook": {
+      "file_sha256": "26d4a36121ab47a27b898b92003863c78a139184c51ec5d93dc04edb123b0e0a",
+      "path": "baseline/runbook/runbook.yaml",
+      "version": "v1"
+    }
+  },
+  "rules_after_this_point": "No edits to any frozen item. If a bug is found, the sealed run is declared invalid and re-registered as v2 with the reason recorded, never patched silently.",
+  "tag": "eval-prereg-v1",
+  "trial_counts": {
+    "dev": 1,
+    "sealed": 3
+  },
+  "verifier": {
+    "verifier_dir_sha256": "14d5812eb2de717ed6c67212af06ab95b20a6e5b80578b9a8f3e92575c96cfab",
+    "verifier_version": "v1:frozen"
+  }
+}
