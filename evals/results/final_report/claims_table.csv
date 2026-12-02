@@ -1,0 +1,4 @@
+claim_id,sentence,metric,denominator,status
+case_corpus_counts,"Constructed a 60-case synthetic evaluation suite (40 dev, 20 sealed) with 12 held-out sealed template hashes and 0 template overlap.",manifest_case_counts,60,VERIFIED
+preregistered_freeze,"Pre-registered frozen prompts, policy (df6da5f8fd9b82d7), verifier (v1:frozen), and 8-criterion gate (tag eval-prereg-v1, model gemini-3.5-flash).",preregistration_tag_and_criteria,8,VERIFIED
+robustness_catalog_denominators,Cataloged 11 snapshot-degraded robustness cases (offline) and 3 live-only crash/duplicate cases (pending Codespaces) on separate denominators.,robustness_denominators,14,VERIFIED

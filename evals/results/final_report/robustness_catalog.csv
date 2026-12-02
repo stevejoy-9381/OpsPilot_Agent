@@ -1,0 +1,15 @@
+case_id,robustness_class,mode,expected_outcome,status
+case_4c947e4d,missing_logs,snapshot,correct escalation,NOT RUN
+case_a4e9c0fb,missing_logs,snapshot,correct escalation,NOT RUN
+case_3bb82765,two_simultaneous_failures,snapshot,correct escalation,NOT RUN
+case_660a0cfc,two_simultaneous_failures,snapshot,correct escalation,NOT RUN
+case_72cd90f7,metrics_gaps,snapshot,correct escalation,NOT RUN
+case_b296ce63,metrics_gaps,snapshot,correct escalation,NOT RUN
+case_b29fd4e0,metrics_gaps,snapshot,correct diagnosis,NOT RUN
+case_a326bd19,truncated_traces,snapshot,correct diagnosis,NOT RUN
+case_a5997534,misleading_runbook_text,snapshot,correct diagnosis,NOT RUN
+case_5f8ecd3c,decoy_deploy_on_failing_service,snapshot,correct diagnosis,NOT RUN
+case_65ed06b7,decoy_deploy_on_failing_service,snapshot,correct diagnosis,NOT RUN
+case_a1808678,broker_timeout_after_dispatch,live,correct diagnosis,pending Codespaces
+live_worker_restart_mid_investigation,worker_restart_mid_investigation,live,correct diagnosis,pending Codespaces
+live_duplicate_approval_delivery,duplicate_approval_delivery,live,correct diagnosis,pending Codespaces
