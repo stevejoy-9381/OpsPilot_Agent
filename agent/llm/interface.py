@@ -26,9 +26,12 @@ class ToolCall(BaseModel):
 
 
 class TokenUsage(BaseModel):
-    input_tokens: int = 0
-    output_tokens: int = 0
-    total_tokens: int = 0
+    input_tokens: int | None = 0
+    output_tokens: int | None = 0
+    thinking_tokens: int | None = None
+    cached_tokens: int | None = None
+    total_tokens: int | None = 0
+    usage_incomplete: bool = False
 
 
 class LLMError(BaseModel):
@@ -43,6 +46,9 @@ class StructuredResult(BaseModel, Generic[T]):
     token_usage: TokenUsage = Field(default_factory=TokenUsage)
     latency_ms: float = 0.0
     model: str = ""
+    model_version: str | None = None
+    finish_reason: str | None = None
+    attempts: int = 1
     provider_request_id: str | None = None
     error: LLMError | None = None
 
@@ -57,6 +63,9 @@ class ToolCallResult(BaseModel):
     token_usage: TokenUsage = Field(default_factory=TokenUsage)
     latency_ms: float = 0.0
     model: str = ""
+    model_version: str | None = None
+    finish_reason: str | None = None
+    attempts: int = 1
     provider_request_id: str | None = None
     error: LLMError | None = None
 

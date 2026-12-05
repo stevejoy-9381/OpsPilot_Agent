@@ -73,6 +73,7 @@ def create_inventory_app(
     # Register admin router
     async def on_deploy(version: str) -> None:
         # Clear local cache or flush in-memory state on deploy if needed
+        await store_instance.drain_leaks()
         logger.info(
             event="inventory_profile_deployed",
             msg="Inventory profile switched",
@@ -80,6 +81,7 @@ def create_inventory_app(
         )
 
     async def on_reset() -> None:
+        await store_instance.drain_leaks()
         await store_instance.flush_cache()
         logger.info(
             event="inventory_state_reset",
@@ -87,6 +89,7 @@ def create_inventory_app(
         )
 
     async def on_restart() -> None:
+        await store_instance.drain_leaks()
         await store_instance.flush_cache()
         logger.info(
             event="inventory_client_restarted",

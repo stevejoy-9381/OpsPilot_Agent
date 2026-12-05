@@ -1,0 +1,41 @@
+# syntax=docker/dockerfile:1
+FROM python:3.12-slim-bookworm
+
+WORKDIR /app
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/app \
+    PATH="/app/.venv/bin:$PATH"
+
+RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin verifier && \
+    python -m venv /app/.venv && \
+    /app/.venv/bin/pip install --no-cache-dir \
+        "pydantic==2.10.6" \
+        "pydantic-settings==2.8.1" \
+        "sqlalchemy==2.0.38" \
+        "psycopg[binary]==3.2.5" \
+        "httpx==0.28.1" \
+        "structlog==25.1.0" \
+        "pyyaml>=6.0"
+
+COPY apps/api/__init__.py apps/api/__init__.py
+COPY apps/api/logging.py apps/api/logging.py
+COPY apps/api/domain/ apps/api/domain/
+COPY apps/api/models/ apps/api/models/
+COPY apps/api/repositories/__init__.py apps/api/repositories/__init__.py
+COPY apps/api/repositories/base.py apps/api/repositories/base.py
+COPY apps/api/repositories/run_repository.py apps/api/repositories/run_repository.py
+COPY apps/api/repositories/verification_repository.py apps/api/repositories/verification_repository.py
+COPY apps/api/services/run_service.py apps/api/services/run_service.py
+COPY apps/api/services/__init__.py apps/api/services/__init__.py
+COPY verifier/ verifier/
+COPY shared/ shared/
+COPY config/lab_targets.yaml config/lab_targets.yaml
+COPY baseline/alerts/rules.yaml baseline/alerts/rules.yaml
+
+RUN chown -R 10001:10001 /app
+
+USER 10001:10001
+
+CMD ["python", "-m", "verifier.main"]

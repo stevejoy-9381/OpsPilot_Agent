@@ -45,6 +45,8 @@ from agent.graph.state import (
 )
 from agent.llm.interface import LLMClient
 from apps.api.services.run_service import RunService
+from observability.llm_wrapper import TracedLLMClient
+from observability.tracer import get_tracer
 from tools.registry import ToolRegistry
 
 logger = logging.getLogger("opspilot.agent.graph")
@@ -157,14 +159,53 @@ def build_investigator_graph(
     """
     workflow = StateGraph(InvestigationState)
 
-    # 1. Define Nodes with bound dependencies
+    # 1. Define Nodes with bound dependencies & minimal tracing wrapper
+    def _traced_node(
+        node_name: str, fn: Any
+    ) -> Any:
+        def _wrapped(state: InvestigationState) -> dict[str, Any]:
+            tracer = get_tracer()
+            attrs: dict[str, Any] = {
+                "node": node_name,
+                "step_index": state.get("step_count", 0),
+            }
+            if state.get("resumed"):
+                attrs["resumed"] = True
+            with tracer.start_span(
+                f"node.{node_name}",
+                kind="node",
+                run_id=state.get("run_id"),
+                tenant_id=state.get("tenant_id"),
+                attributes=attrs,
+            ):
+                return cast(dict[str, Any], fn(state))
+
+        return _wrapped
+
+    def _wrap_llm(state: InvestigationState, node_name: str, purpose: str) -> LLMClient:
+        assert llm_client is not None
+        if isinstance(llm_client, TracedLLMClient):
+            return llm_client
+        return TracedLLMClient(
+            llm_client,
+            run_id=state.get("run_id"),
+            tenant_id=state.get("tenant_id"),
+            node=node_name,
+            step_index=state.get("step_count", 0),
+            purpose=purpose,
+        )
+
     def _load_context_node(state: InvestigationState) -> dict[str, Any]:
         return load_context_node(state=state, run_service=run_service)
 
     def _plan_step_node(state: InvestigationState) -> dict[str, Any]:
         if llm_client is None:
             raise RuntimeError("Cannot execute plan_step: LLMClient is not provided")
-        return plan_step_node(state=state, llm_client=llm_client, run_service=run_service)
+        return plan_step_node(
+            state=state,
+            llm_client=_wrap_llm(state, "plan_step", "investigate"),
+            run_service=run_service,
+        )
 
     def _call_tool_node(state: InvestigationState) -> dict[str, Any]:
         return call_tool_node(state=state, tool_registry=tool_registry, backend=backend)
@@ -190,7 +231,7 @@ def build_investigator_graph(
             raise RuntimeError("Cannot execute propose: LLMClient is not provided")
         return propose_node(
             state=state,
-            llm_client=llm_client,
+            llm_client=_wrap_llm(state, "propose", "propose"),
             run_service=run_service,
             target_reader=target_reader,
             plan_persister=plan_persister,
@@ -204,16 +245,16 @@ def build_investigator_graph(
         return await_execution_node(state=state, execution_port=execution_port)
 
     # 2. Add nodes to workflow
-    workflow.add_node("load_context", _load_context_node)
-    workflow.add_node("plan_step", _plan_step_node)
-    workflow.add_node("call_tool", _call_tool_node)
-    workflow.add_node("record", _record_node)
-    workflow.add_node("update_ledger", _update_ledger_node)
-    workflow.add_node("conclude", _conclude_node)
-    workflow.add_node("finalize", _finalize_node)
-    workflow.add_node("propose", _propose_node)
-    workflow.add_node("await_review", _await_review_node)
-    workflow.add_node("await_execution", _await_execution_node)
+    workflow.add_node("load_context", _traced_node("load_context", _load_context_node))
+    workflow.add_node("plan_step", _traced_node("plan_step", _plan_step_node))
+    workflow.add_node("call_tool", _traced_node("call_tool", _call_tool_node))
+    workflow.add_node("record", _traced_node("record", _record_node))
+    workflow.add_node("update_ledger", _traced_node("update_ledger", _update_ledger_node))
+    workflow.add_node("conclude", _traced_node("conclude", _conclude_node))
+    workflow.add_node("finalize", _traced_node("finalize", _finalize_node))
+    workflow.add_node("propose", _traced_node("propose", _propose_node))
+    workflow.add_node("await_review", _traced_node("await_review", _await_review_node))
+    workflow.add_node("await_execution", _traced_node("await_execution", _await_execution_node))
 
     # 3. Add Edges
     workflow.set_entry_point("load_context")

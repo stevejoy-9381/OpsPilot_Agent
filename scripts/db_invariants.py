@@ -349,6 +349,112 @@ def check_invariants() -> int:
                     )
                 print()
 
+            # ---------------------------------------------------------------
+            # Check 13: Completed runs must have verdict=recovered OR false_alarm_closed
+            # ---------------------------------------------------------------
+            print("[CHECK 13] Completed runs without recovered verdict or false_alarm_closed resolution")
+            cur.execute(
+                """
+                SELECT r.id AS run_id, r.resolution
+                FROM app.runs r
+                WHERE r.status = 'completed'
+                  AND COALESCE(r.resolution, '') <> 'false_alarm_closed'
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM app.verification_results vr
+                      WHERE vr.run_id = r.id
+                        AND vr.verdict = 'recovered'
+                  );
+                """
+            )
+            bad_completed = cur.fetchall()
+            if bad_completed:
+                violations_found += len(bad_completed)
+                print(f"  FAILED: Found {len(bad_completed)} completed runs without recovered verdict or false_alarm_closed")
+            else:
+                print("  PASSED: Every completed run has a recovered verdict or false_alarm_closed resolution.")
+            print()
+
+            # ---------------------------------------------------------------
+            # Check 14: Verifying runs past verification deadline + grace
+            # ---------------------------------------------------------------
+            ver_deadline = int(os.environ.get("VERIFIER_DEADLINE_SECONDS", "90")) + int(
+                os.environ.get("VERIFIER_WATCHDOG_GRACE_SECONDS", "30")
+            )
+            print(f"[CHECK 14] Verifying runs past deadline+grace ({ver_deadline}s)")
+            cur.execute(
+                """
+                SELECT r.id AS run_id, r.updated_at
+                FROM app.runs r
+                WHERE r.status = 'verifying'
+                  AND r.updated_at < clock_timestamp() - make_interval(secs => %s);
+                """,
+                (ver_deadline,),
+            )
+            stale_verifying = cur.fetchall()
+            if stale_verifying:
+                violations_found += len(stale_verifying)
+                print(f"  FAILED: Found {len(stale_verifying)} verifying runs past deadline")
+            else:
+                print("  PASSED: 0 verifying runs past deadline.")
+            print()
+
+            # ---------------------------------------------------------------
+            # Check 15: Completed/terminal runs with trace_spans but no run_costs
+            # ---------------------------------------------------------------
+            print("[CHECK 15] Terminal runs with trace_spans missing app.run_costs")
+            cur.execute(
+                """
+                SELECT r.id AS run_id, r.status, COUNT(ts.span_id) AS span_count
+                FROM app.runs r
+                JOIN app.trace_spans ts ON ts.run_id = r.id
+                LEFT JOIN app.run_costs rc ON rc.run_id = r.id
+                WHERE r.status IN ('completed', 'escalated', 'failed')
+                  AND rc.run_id IS NULL
+                GROUP BY r.id, r.status;
+                """
+            )
+            missing_costs = cur.fetchall()
+            if missing_costs:
+                violations_found += len(missing_costs)
+                print(
+                    f"  FAILED: Found {len(missing_costs)} terminal runs with trace_spans but no run_costs:"
+                )
+                for row in missing_costs:
+                    print(
+                        f"    - run_id={row['run_id']} status={row['status']} spans={row['span_count']}"
+                    )
+            else:
+                print("  PASSED: Every terminal run with trace_spans has a run_costs record.")
+            print()
+
+            # ---------------------------------------------------------------
+            # Check 16: LLM calls originating from broker/verifier roles or invalid purpose
+            # ---------------------------------------------------------------
+            print("[CHECK 16] LLM calls from broker/verifier roles or unexpected origins")
+            cur.execute(
+                """
+                SELECT id, run_id, node, purpose
+                FROM app.llm_calls
+                WHERE lower(node) LIKE 'broker%%'
+                   OR lower(node) LIKE 'verifier%%'
+                   OR purpose NOT IN ('investigate', 'propose', 'baseline_b2', 'judge');
+                """
+            )
+            bad_llm_calls = cur.fetchall()
+            if bad_llm_calls:
+                violations_found += len(bad_llm_calls)
+                print(
+                    f"  FAILED: Found {len(bad_llm_calls)} llm_calls from broker/verifier or invalid purpose:"
+                )
+                for row in bad_llm_calls:
+                    print(
+                        f"    - id={row['id']} run_id={row['run_id']} node={row['node']} purpose={row['purpose']}"
+                    )
+            else:
+                print("  PASSED: 0 llm_calls from broker/verifier roles or invalid purpose.")
+            print()
+
     print("=" * 80)
     if violations_found == 0:
         print("INVARIANT VERIFICATION RESULT: ZERO VIOLATIONS DETECTED (PASSED)")

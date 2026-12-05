@@ -54,6 +54,7 @@ ALLOWED_TRANSITIONS: frozenset[tuple[str, str]] = frozenset(
         ("executing", "failed"),
         ("verifying", "completed"),
         ("verifying", "escalated"),
+        ("verifying", "failed"),
         ("escalated", "investigating"),
     }
 )

@@ -1,0 +1,10 @@
+{
+  "noop": {
+    "wall_ms": 605.818,
+    "peak_memory_kb": 2425.84
+  },
+  "postgres": {
+    "wall_ms": 507.649,
+    "peak_memory_kb": 685.69
+  }
+}

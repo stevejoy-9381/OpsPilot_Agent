@@ -15,6 +15,13 @@ ProductRow = tuple[int, str, str, int]
 InventoryRow = tuple[int, int]
 OrderRow = tuple[int, int, int, str, datetime]
 
+PROBE_PRODUCT_ID = 9999
+PROBE_SKU = "SKU-PROBE-9999"
+PROBE_PRODUCT_NAME = "OpsPilot Synthetic Probe Item"
+PROBE_PRICE_CENTS = 100
+PROBE_STOCK_QTY = 999999
+PROBE_CACHE_KEY = f"item:{PROBE_PRODUCT_ID}:stock"
+
 
 def generate_seed_data(
     seed: int,
@@ -99,11 +106,33 @@ def compute_table_checksums(conn: psycopg.Connection[tuple[object, ...]]) -> dic
     return checksums
 
 
+def seed_probe_product(conn: psycopg.Connection[tuple[object, ...]]) -> None:
+    """Idempotently seeds the reserved synthetic probe product and stock."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO products (id, sku, name, price_cents)
+            VALUES (%s, %s, %s, %s)
+            ON CONFLICT (id) DO NOTHING;
+            """,
+            (PROBE_PRODUCT_ID, PROBE_SKU, PROBE_PRODUCT_NAME, PROBE_PRICE_CENTS),
+        )
+        cur.execute(
+            """
+            INSERT INTO inventory (product_id, qty)
+            VALUES (%s, %s)
+            ON CONFLICT (product_id) DO UPDATE SET qty = EXCLUDED.qty;
+            """,
+            (PROBE_PRODUCT_ID, PROBE_STOCK_QTY),
+        )
+
+
 def seed_database(
     db_url: str,
     seed: int = 42,
     init_roles: bool = True,
     seed_deploys: bool = False,
+    include_probe_item: bool = False,
 ) -> dict[str, Any]:
     """Executes deterministic, idempotent database seeding.
     
@@ -150,6 +179,10 @@ def seed_database(
             cur.execute("SELECT setval('orders_id_seq', (SELECT MAX(id) FROM orders));")
 
         conn.commit()
+
+        if include_probe_item:
+            seed_probe_product(conn)
+            conn.commit()
 
         if seed_deploys:
             seed_deploy_history(conn_url)

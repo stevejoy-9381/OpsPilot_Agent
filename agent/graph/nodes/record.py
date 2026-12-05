@@ -61,7 +61,12 @@ def record_node(
 
             if ok and evidence_id:
                 # Calculate deterministic content hash
-                payload_data = tool_result.get("data")
+                raw_payload = tool_result.get("data")
+                payload_data = (
+                    raw_payload.model_dump(mode="json")
+                    if hasattr(raw_payload, "model_dump")
+                    else raw_payload
+                )
                 content_hash = hashlib.sha256(
                     json.dumps(payload_data, sort_keys=True, default=str).encode("utf-8")
                 ).hexdigest()

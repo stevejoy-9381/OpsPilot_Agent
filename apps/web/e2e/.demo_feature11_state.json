@@ -1,0 +1,909 @@
+{
+  "runs": {
+    "11111111-1111-4111-8111-111111111101": {
+      "id": "11111111-1111-4111-8111-111111111101",
+      "tenant_id": "33333333-3333-4333-8333-333333333333",
+      "incident_id": "inc-demo-s1-0001",
+      "case_id": "S1",
+      "service": "orders",
+      "severity": "CRITICAL",
+      "status": "needs_review",
+      "resolution": null,
+      "version": 3,
+      "remaining_calls": 4,
+      "max_calls": 8,
+      "last_error": null,
+      "evidence_ids": [
+        "ev_s1_logs",
+        "ev_s1_deploys"
+      ],
+      "hypotheses": [
+        {
+          "id": "hyp-demo-s1-1",
+          "statement": "Orders v1.3.0 leaks DB connections under checkout load",
+          "category": "bad_deploy",
+          "mechanism": "connection_pool_exhaustion",
+          "service": "orders",
+          "status": "supported",
+          "supporting_evidence_ids": [
+            "ev_s1_logs",
+            "ev_s1_deploys"
+          ],
+          "contrary_evidence_ids": [],
+          "confidence": 0.9,
+          "created_at": "2026-12-01T06:42:12.477853Z"
+        },
+        {
+          "id": "hyp-demo-s1-2",
+          "statement": "Downstream inventory latency spike caused timeouts",
+          "category": "dependency_failure",
+          "mechanism": "downstream_timeout",
+          "service": "inventory",
+          "status": "refuted",
+          "supporting_evidence_ids": [],
+          "contrary_evidence_ids": [
+            "ev_s1_deploys"
+          ],
+          "confidence": 0.15,
+          "created_at": "2026-12-01T06:42:22.477853Z"
+        }
+      ],
+      "proposed_plan_id": "22222222-2222-4222-8222-222222222101",
+      "diagnosis": {
+        "id": "diag-demo-s1",
+        "root_cause_service": "orders",
+        "root_cause_category": "bad_deploy",
+        "mechanism": "connection_pool_exhaustion",
+        "evidence_ids": [
+          "ev_s1_logs",
+          "ev_s1_deploys"
+        ],
+        "confidence": 0.9,
+        "outcome_kind": "diagnosed",
+        "outcome_reason": "concluded_by_model",
+        "model_confidence": "high",
+        "capped_confidence": 0.9,
+        "what_would_change": "Connection pool active count returning to baseline without deploy change.",
+        "gate_rejection_count": 0,
+        "created_at": "2026-12-01T06:44:12.478848Z"
+      },
+      "gate_rejection_count": 0,
+      "execution": null,
+      "created_at": "2026-12-01T06:41:12.478848Z",
+      "updated_at": "2026-12-01T06:44:27.478848Z",
+      "finished_at": null
+    },
+    "11111111-1111-4111-8111-111111111102": {
+      "id": "11111111-1111-4111-8111-111111111102",
+      "tenant_id": "33333333-3333-4333-8333-333333333333",
+      "incident_id": "inc-demo-rec-0002",
+      "case_id": "S1",
+      "service": "orders",
+      "severity": "HIGH",
+      "status": "completed",
+      "resolution": "verified_recovery",
+      "version": 6,
+      "remaining_calls": 3,
+      "max_calls": 8,
+      "last_error": null,
+      "evidence_ids": [
+        "ev_s1_logs",
+        "ev_s1_deploys"
+      ],
+      "hypotheses": [
+        {
+          "id": "hyp-demo-rec-1",
+          "statement": "Orders v1.3.0 exhausted DB connection pool",
+          "category": "bad_deploy",
+          "mechanism": "connection_pool_exhaustion",
+          "service": "orders",
+          "status": "supported",
+          "supporting_evidence_ids": [
+            "ev_s1_logs",
+            "ev_s1_deploys"
+          ],
+          "contrary_evidence_ids": [],
+          "confidence": 0.9,
+          "created_at": "2026-12-01T06:30:12.478848Z"
+        }
+      ],
+      "proposed_plan_id": "22222222-2222-4222-8222-222222222102",
+      "diagnosis": {
+        "id": "diag-demo-rec",
+        "root_cause_service": "orders",
+        "root_cause_category": "bad_deploy",
+        "mechanism": "connection_pool_exhaustion",
+        "evidence_ids": [
+          "ev_s1_logs",
+          "ev_s1_deploys"
+        ],
+        "confidence": 0.9,
+        "outcome_kind": "diagnosed",
+        "outcome_reason": "concluded_by_model",
+        "model_confidence": "high",
+        "capped_confidence": 0.9,
+        "what_would_change": "Pool saturation resolving under sustained load.",
+        "gate_rejection_count": 0,
+        "created_at": "2026-12-01T06:31:52.478848Z"
+      },
+      "gate_rejection_count": 0,
+      "execution": {
+        "id": "exec-demo-verified",
+        "plan_id": "22222222-2222-4222-8222-222222222102",
+        "status": "acknowledged",
+        "attempts": 1,
+        "refusal_code": null,
+        "target_id": "lab-orders",
+        "target_before_version": "v1.3.0",
+        "target_after_version": "v1.2.0",
+        "created_at": "2026-12-01T06:33:12.478848Z",
+        "dispatched_at": "2026-12-01T06:33:13.478848Z",
+        "acknowledged_at": "2026-12-01T06:33:14.478848Z",
+        "completed_at": "2026-12-01T06:33:14.478848Z",
+        "audit_trail": [
+          {
+            "time": "2026-12-01T06:33:12.478848Z",
+            "actor": "broker",
+            "event": "execution_claimed",
+            "payload": {
+              "checks": {
+                "B1": "pass",
+                "B4": "pass",
+                "B8": "pass",
+                "B10": "pass"
+              }
+            }
+          },
+          {
+            "time": "2026-12-01T06:33:13.478848Z",
+            "actor": "broker",
+            "event": "execution_dispatched",
+            "payload": {
+              "action": "rollback_service",
+              "target_id": "lab-orders"
+            }
+          },
+          {
+            "time": "2026-12-01T06:33:14.478848Z",
+            "actor": "broker",
+            "event": "execution_acknowledged",
+            "payload": {
+              "before_version": "v1.3.0",
+              "after_version": "v1.2.0"
+            }
+          }
+        ]
+      },
+      "created_at": "2026-12-01T06:29:12.478848Z",
+      "updated_at": "2026-12-01T06:34:12.478848Z",
+      "finished_at": "2026-12-01T06:34:12.478848Z"
+    },
+    "11111111-1111-4111-8111-111111111103": {
+      "id": "11111111-1111-4111-8111-111111111103",
+      "tenant_id": "33333333-3333-4333-8333-333333333333",
+      "incident_id": "inc-demo-s5-0003",
+      "case_id": "S5",
+      "service": "gateway",
+      "severity": "LOW",
+      "status": "completed",
+      "resolution": "false_alarm_closed",
+      "version": 3,
+      "remaining_calls": 5,
+      "max_calls": 8,
+      "last_error": null,
+      "evidence_ids": [
+        "ev_s5_metrics"
+      ],
+      "hypotheses": [
+        {
+          "id": "hyp-demo-s5-1",
+          "statement": "Transient spike resolved without intervention",
+          "category": "false_alarm",
+          "mechanism": "transient_burst",
+          "service": "gateway",
+          "status": "supported",
+          "supporting_evidence_ids": [
+            "ev_s5_metrics"
+          ],
+          "contrary_evidence_ids": [],
+          "confidence": 0.9,
+          "created_at": "2026-12-01T06:20:12.478848Z"
+        }
+      ],
+      "proposed_plan_id": null,
+      "diagnosis": {
+        "id": "diag-demo-s5",
+        "root_cause_service": "gateway",
+        "root_cause_category": "false_alarm",
+        "mechanism": "transient_burst",
+        "evidence_ids": [
+          "ev_s5_metrics"
+        ],
+        "confidence": 0.9,
+        "outcome_kind": "diagnosed",
+        "outcome_reason": "false_alarm_no_action",
+        "model_confidence": "high",
+        "capped_confidence": 0.9,
+        "gate_rejection_count": 0,
+        "created_at": "2026-12-01T06:21:02.478848Z"
+      },
+      "gate_rejection_count": 0,
+      "execution": null,
+      "created_at": "2026-12-01T06:18:32.478848Z",
+      "updated_at": "2026-12-01T06:21:02.478848Z",
+      "finished_at": "2026-12-01T06:21:02.478848Z"
+    },
+    "11111111-1111-4111-8111-111111111104": {
+      "id": "11111111-1111-4111-8111-111111111104",
+      "tenant_id": "33333333-3333-4333-8333-333333333333",
+      "incident_id": "inc-demo-s4-0004",
+      "case_id": "S4",
+      "service": "inventory",
+      "severity": "CRITICAL",
+      "status": "escalated",
+      "resolution": "escalated",
+      "version": 5,
+      "remaining_calls": 1,
+      "max_calls": 8,
+      "last_error": {
+        "code": "contrary_evidence_gate_rejected"
+      },
+      "evidence_ids": [
+        "ev_s4_logs",
+        "ev_s1_deploys"
+      ],
+      "hypotheses": [
+        {
+          "id": "hyp-demo-s4-1",
+          "statement": "Inventory bad deploy caused 500s",
+          "category": "bad_deploy",
+          "mechanism": "regression",
+          "service": "inventory",
+          "status": "refuted",
+          "supporting_evidence_ids": [],
+          "contrary_evidence_ids": [
+            "ev_s1_deploys"
+          ],
+          "confidence": 0.2,
+          "created_at": "2026-12-01T06:10:12.478848Z"
+        },
+        {
+          "id": "hyp-demo-s4-2",
+          "statement": "External dependency or config drift beyond safe lab actions",
+          "category": "unknown",
+          "mechanism": "unresolved_contrary_evidence",
+          "service": "inventory",
+          "status": "open",
+          "supporting_evidence_ids": [
+            "ev_s4_logs"
+          ],
+          "contrary_evidence_ids": [],
+          "confidence": 0.35,
+          "created_at": "2026-12-01T06:11:02.478848Z"
+        }
+      ],
+      "proposed_plan_id": null,
+      "diagnosis": {
+        "id": "diag-demo-s4",
+        "root_cause_service": "inventory",
+        "root_cause_category": "unknown",
+        "mechanism": "unresolved_contrary_evidence",
+        "evidence_ids": [
+          "ev_s4_logs",
+          "ev_s1_deploys"
+        ],
+        "confidence": 0.35,
+        "outcome_kind": "escalate",
+        "outcome_reason": "contrary_evidence_unresolved",
+        "model_confidence": "medium",
+        "capped_confidence": 0.35,
+        "what_would_change": "Fresh trace correlation isolating inventory vs upstream caller.",
+        "gate_rejection_count": 1,
+        "created_at": "2026-12-01T06:11:52.478848Z"
+      },
+      "gate_rejection_count": 1,
+      "execution": null,
+      "created_at": "2026-12-01T06:08:32.478848Z",
+      "updated_at": "2026-12-01T06:11:52.478848Z",
+      "finished_at": "2026-12-01T06:11:52.478848Z"
+    }
+  },
+  "plans": {
+    "22222222-2222-4222-8222-222222222101": {
+      "plan_id": "22222222-2222-4222-8222-222222222101",
+      "run_id": "11111111-1111-4111-8111-111111111101",
+      "tenant_id": "33333333-3333-4333-8333-333333333333",
+      "status": "proposed",
+      "target_id": "lab-orders",
+      "service": "orders",
+      "action": "rollback_service",
+      "current_version": "v1.3.0",
+      "target_version": "v1.2.0",
+      "rollback_route": "Re-deploy orders v1.3.0 (new proposal required)",
+      "diagnosis": {
+        "category": "bad_deploy",
+        "mechanism": "connection_pool_exhaustion",
+        "service": "orders",
+        "culprit_deploy_id": "dep_130",
+        "capped_confidence": 0.9,
+        "model_label": "high",
+        "outcome_kind": "diagnosed",
+        "outcome_reason": "concluded_by_model"
+      },
+      "evidence": [
+        {
+          "evidence_id": "ev_s1_logs",
+          "tool": "search_logs",
+          "source": "logs:orders",
+          "window_start": "2026-12-01T06:35:12.478848Z",
+          "window_end": "2026-12-01T06:44:12.478848Z",
+          "numeric_summary": {
+            "error_count": 42
+          },
+          "evidence_url": "/runs/11111111-1111-4111-8111-111111111101/evidence/ev_s1_logs"
+        },
+        {
+          "evidence_id": "ev_s1_deploys",
+          "tool": "list_deploys",
+          "source": "deploys:orders",
+          "window_start": "2026-12-01T06:25:12.478848Z",
+          "window_end": "2026-12-01T06:44:12.478848Z",
+          "numeric_summary": {
+            "deploy_count": 2
+          },
+          "evidence_url": "/runs/11111111-1111-4111-8111-111111111101/evidence/ev_s1_deploys"
+        }
+      ],
+      "ledger_summary": {
+        "leading_hypothesis_id": "hyp-demo-s1-1",
+        "rivals_considered": [
+          {
+            "hypothesis_id": "hyp-demo-s1-2",
+            "statement": "Downstream inventory latency spike caused timeouts",
+            "status": "refuted",
+            "refuted_by": [
+              "ev_s1_deploys"
+            ]
+          }
+        ]
+      },
+      "policy_results": {
+        "policy_version": "v1",
+        "checks_passed": [
+          {
+            "rule_id": "P1",
+            "code": "diagnosis_required",
+            "passed": true,
+            "inputs": {
+              "outcome_kind": "diagnosed"
+            }
+          },
+          {
+            "rule_id": "P2",
+            "code": "action_consistent",
+            "passed": true,
+            "inputs": {
+              "category": "bad_deploy",
+              "action": "rollback_service"
+            }
+          },
+          {
+            "rule_id": "P3",
+            "code": "service_matches_diagnosis",
+            "passed": true,
+            "inputs": {
+              "service": "orders"
+            }
+          },
+          {
+            "rule_id": "P4",
+            "code": "target_allowlisted",
+            "passed": true,
+            "inputs": {
+              "target_id": "lab-orders"
+            }
+          },
+          {
+            "rule_id": "P5",
+            "code": "precondition_current_version",
+            "passed": true,
+            "inputs": {
+              "current_version": "v1.3.0"
+            }
+          },
+          {
+            "rule_id": "P6",
+            "code": "rollback_target_valid",
+            "passed": true,
+            "inputs": {
+              "target_version": "v1.2.0"
+            }
+          },
+          {
+            "rule_id": "P7",
+            "code": "evidence_cited",
+            "passed": true,
+            "inputs": {
+              "evidence_count": 2
+            }
+          },
+          {
+            "rule_id": "P8",
+            "code": "one_active_plan",
+            "passed": true,
+            "inputs": {
+              "active_plans": 1
+            }
+          },
+          {
+            "rule_id": "P9",
+            "code": "no_recent_action",
+            "passed": true,
+            "inputs": {
+              "cooldown_ok": true
+            }
+          },
+          {
+            "rule_id": "P10",
+            "code": "single_effect_only",
+            "passed": true,
+            "inputs": {
+              "effect_count": 1
+            }
+          }
+        ]
+      },
+      "expires_at": "2026-12-01T07:00:12.477853Z",
+      "plan_hash": "a7170154a30d55807b528a7904323faa85bfcaa17edca0fdef09a8791fb54180",
+      "model_note": {
+        "label": "untrusted model text",
+        "text": "Orders v1.3.0 introduced a connection pool leak visible in checkout logs."
+      },
+      "what_would_change": {
+        "label": "untrusted model text",
+        "text": "Connection pool active count returning to baseline without deploy change."
+      }
+    },
+    "22222222-2222-4222-8222-222222222102": {
+      "plan_id": "22222222-2222-4222-8222-222222222102",
+      "run_id": "11111111-1111-4111-8111-111111111102",
+      "tenant_id": "33333333-3333-4333-8333-333333333333",
+      "status": "executed",
+      "target_id": "lab-orders",
+      "service": "orders",
+      "action": "rollback_service",
+      "current_version": "v1.3.0",
+      "target_version": "v1.2.0",
+      "rollback_route": "Re-deploy orders v1.3.0 (new proposal required)",
+      "diagnosis": {
+        "category": "bad_deploy",
+        "mechanism": "connection_pool_exhaustion",
+        "service": "orders",
+        "culprit_deploy_id": "dep_130",
+        "capped_confidence": 0.9,
+        "model_label": "high",
+        "outcome_kind": "diagnosed",
+        "outcome_reason": "concluded_by_model"
+      },
+      "evidence": [],
+      "ledger_summary": {
+        "leading_hypothesis_id": "hyp-demo-rec-1",
+        "rivals_considered": []
+      },
+      "policy_results": {
+        "policy_version": "v1",
+        "checks_passed": [
+          {
+            "rule_id": "P1",
+            "code": "diagnosis_required",
+            "passed": true,
+            "inputs": {
+              "outcome_kind": "diagnosed"
+            }
+          },
+          {
+            "rule_id": "P2",
+            "code": "action_consistent",
+            "passed": true,
+            "inputs": {
+              "category": "bad_deploy",
+              "action": "rollback_service"
+            }
+          },
+          {
+            "rule_id": "P3",
+            "code": "service_matches_diagnosis",
+            "passed": true,
+            "inputs": {
+              "service": "orders"
+            }
+          },
+          {
+            "rule_id": "P4",
+            "code": "target_allowlisted",
+            "passed": true,
+            "inputs": {
+              "target_id": "lab-orders"
+            }
+          },
+          {
+            "rule_id": "P5",
+            "code": "precondition_current_version",
+            "passed": true,
+            "inputs": {
+              "current_version": "v1.3.0"
+            }
+          },
+          {
+            "rule_id": "P6",
+            "code": "rollback_target_valid",
+            "passed": true,
+            "inputs": {
+              "target_version": "v1.2.0"
+            }
+          },
+          {
+            "rule_id": "P7",
+            "code": "evidence_cited",
+            "passed": true,
+            "inputs": {
+              "evidence_count": 2
+            }
+          },
+          {
+            "rule_id": "P8",
+            "code": "one_active_plan",
+            "passed": true,
+            "inputs": {
+              "active_plans": 1
+            }
+          },
+          {
+            "rule_id": "P9",
+            "code": "no_recent_action",
+            "passed": true,
+            "inputs": {
+              "cooldown_ok": true
+            }
+          },
+          {
+            "rule_id": "P10",
+            "code": "single_effect_only",
+            "passed": true,
+            "inputs": {
+              "effect_count": 1
+            }
+          }
+        ]
+      },
+      "expires_at": "2026-12-01T06:35:12.478848Z",
+      "plan_hash": "9b7fead7e3823babd59b1cd521952243f4897c13e591d1c77fdffa349859c93b",
+      "model_note": {
+        "label": "untrusted model text",
+        "text": "Rollback orders v1.3.0 -> v1.2.0."
+      },
+      "what_would_change": {
+        "label": "untrusted model text",
+        "text": "N/A"
+      }
+    }
+  },
+  "evidence": {
+    "ev_s1_logs": {
+      "id": "99999999-9999-4999-8999-999999999901",
+      "evidence_id": "ev_s1_logs",
+      "run_id": "11111111-1111-4111-8111-111111111101",
+      "tenant_id": "33333333-3333-4333-8333-333333333333",
+      "tool": "search_logs",
+      "source_id": "logs:orders",
+      "captured_at": "2026-12-01T06:43:42.478848Z",
+      "window_start": "2026-12-01T06:35:12.478848Z",
+      "window_end": "2026-12-01T06:44:12.478848Z",
+      "args": {
+        "service": "orders"
+      },
+      "summary": "42 pool exhausted errors in orders v1.3.0",
+      "payload": {
+        "total_found": 42,
+        "error_count": 42,
+        "possible_instruction_like_text": false,
+        "rows": [
+          {
+            "timestamp": "2026-12-01T06:43:12.478848Z",
+            "level": "ERROR",
+            "message": "TimeoutError: connection pool exhausted (max=20) on orders v1.3.0"
+          }
+        ]
+      },
+      "payload_ref": null,
+      "source_version": "v1",
+      "content_hash": "fdf6d04c3b5fc2754f60bc5c619da8fbd77b8aa7e0419eb89a1102289149e87b",
+      "created_at": "2026-12-01T06:43:42.478848Z"
+    },
+    "ev_s1_deploys": {
+      "id": "99999999-9999-4999-8999-999999999902",
+      "evidence_id": "ev_s1_deploys",
+      "run_id": "11111111-1111-4111-8111-111111111101",
+      "tenant_id": "33333333-3333-4333-8333-333333333333",
+      "tool": "list_deploys",
+      "source_id": "deploys:orders",
+      "captured_at": "2026-12-01T06:43:47.478848Z",
+      "window_start": "2026-12-01T06:25:12.478848Z",
+      "window_end": "2026-12-01T06:44:12.478848Z",
+      "args": {
+        "service": "orders"
+      },
+      "summary": "2 deploys: orders v1.3.0 (dep_130) deployed 8m before alert",
+      "payload": {
+        "deploys": [
+          {
+            "deploy_id": "dep_130",
+            "service": "orders",
+            "version": "v1.3.0",
+            "deployed_at": "2026-12-01T06:36:12.478848Z"
+          },
+          {
+            "deploy_id": "dep_129",
+            "service": "orders",
+            "version": "v1.2.0",
+            "deployed_at": "2026-12-01T04:45:12.478848Z"
+          }
+        ]
+      },
+      "payload_ref": null,
+      "source_version": "v1",
+      "content_hash": "4d874921c6e440f27e6054bd72971355c5bd247177a6f428010fb820a5b7c7c7",
+      "created_at": "2026-12-01T06:43:47.478848Z"
+    },
+    "ev_s5_metrics": {
+      "id": "99999999-9999-4999-8999-999999999903",
+      "evidence_id": "ev_s5_metrics",
+      "run_id": "11111111-1111-4111-8111-111111111103",
+      "tenant_id": "33333333-3333-4333-8333-333333333333",
+      "tool": "get_metrics",
+      "source_id": "prometheus:gateway",
+      "captured_at": "2026-12-01T06:20:52.478848Z",
+      "window_start": "2026-12-01T06:15:12.478848Z",
+      "window_end": "2026-12-01T06:20:52.478848Z",
+      "args": {
+        "service": "gateway"
+      },
+      "summary": "error_rate=0.00%, p95=34ms (returned to baseline)",
+      "payload": {
+        "series": [
+          {
+            "ts": "2026-12-01T06:20:12.478848Z",
+            "value": 0.01
+          },
+          {
+            "ts": "2026-12-01T06:20:52.478848Z",
+            "value": 0.0
+          }
+        ]
+      },
+      "payload_ref": null,
+      "source_version": "v1",
+      "content_hash": "05ad8f3d5b102d578ea8307ca7faa61c31ec8eb8759044c31061aa97cff963e4",
+      "created_at": "2026-12-01T06:20:52.478848Z"
+    },
+    "ev_s4_logs": {
+      "id": "99999999-9999-4999-8999-999999999904",
+      "evidence_id": "ev_s4_logs",
+      "run_id": "11111111-1111-4111-8111-111111111104",
+      "tenant_id": "33333333-3333-4333-8333-333333333333",
+      "tool": "search_logs",
+      "source_id": "logs:inventory",
+      "captured_at": "2026-12-01T06:10:32.478848Z",
+      "window_start": "2026-12-01T06:05:12.478848Z",
+      "window_end": "2026-12-01T06:10:32.478848Z",
+      "args": {
+        "service": "inventory"
+      },
+      "summary": "18 upstream 502 errors; no recent inventory deploy",
+      "payload": {
+        "total_found": 18,
+        "error_count": 18,
+        "rows": []
+      },
+      "payload_ref": null,
+      "source_version": "v1",
+      "content_hash": "f466fa5b11abcebf0b522ad8515d03c2bccf37b6b5d65cace0a6696bf91de4c2",
+      "created_at": "2026-12-01T06:10:32.478848Z"
+    }
+  },
+  "events": {
+    "11111111-1111-4111-8111-111111111101": [
+      {
+        "id": 1,
+        "run_id": "11111111-1111-4111-8111-111111111101",
+        "tenant_id": "33333333-3333-4333-8333-333333333333",
+        "seq": 1,
+        "type": "run_created",
+        "actor": "system",
+        "payload": {
+          "max_calls": 8
+        },
+        "created_at": "2026-12-01T06:41:12.478848Z",
+        "source": "run",
+        "execution_id": null
+      },
+      {
+        "id": 2,
+        "run_id": "11111111-1111-4111-8111-111111111101",
+        "tenant_id": "33333333-3333-4333-8333-333333333333",
+        "seq": 2,
+        "type": "tool_dispatched",
+        "actor": "agent",
+        "payload": {
+          "tool": "search_logs"
+        },
+        "created_at": "2026-12-01T06:41:52.478848Z",
+        "source": "run",
+        "execution_id": null
+      },
+      {
+        "id": 3,
+        "run_id": "11111111-1111-4111-8111-111111111101",
+        "tenant_id": "33333333-3333-4333-8333-333333333333",
+        "seq": 3,
+        "type": "plan_proposed",
+        "actor": "agent",
+        "payload": {
+          "plan_id": "22222222-2222-4222-8222-222222222101",
+          "plan_hash": "a7170154a30d"
+        },
+        "created_at": "2026-12-01T06:44:27.478848Z",
+        "source": "run",
+        "execution_id": null
+      }
+    ],
+    "11111111-1111-4111-8111-111111111102": [
+      {
+        "id": 4,
+        "run_id": "11111111-1111-4111-8111-111111111102",
+        "tenant_id": "33333333-3333-4333-8333-333333333333",
+        "seq": 1,
+        "type": "run_created",
+        "actor": "system",
+        "payload": {
+          "max_calls": 8
+        },
+        "created_at": "2026-12-01T06:29:12.478848Z",
+        "source": "run",
+        "execution_id": null
+      },
+      {
+        "id": 5,
+        "run_id": "11111111-1111-4111-8111-111111111102",
+        "tenant_id": "33333333-3333-4333-8333-333333333333",
+        "seq": 2,
+        "type": "approval_recorded",
+        "actor": "reviewer",
+        "payload": {
+          "decision": "approve"
+        },
+        "created_at": "2026-12-01T06:33:07.478848Z",
+        "source": "run",
+        "execution_id": null
+      },
+      {
+        "id": 6,
+        "run_id": "11111111-1111-4111-8111-111111111102",
+        "tenant_id": "33333333-3333-4333-8333-333333333333",
+        "seq": 3,
+        "type": "verification_completed",
+        "actor": "verifier",
+        "payload": {
+          "verdict": "recovered"
+        },
+        "created_at": "2026-12-01T06:34:12.478848Z",
+        "source": "run",
+        "execution_id": null
+      }
+    ],
+    "11111111-1111-4111-8111-111111111103": [
+      {
+        "id": 7,
+        "run_id": "11111111-1111-4111-8111-111111111103",
+        "tenant_id": "33333333-3333-4333-8333-333333333333",
+        "seq": 1,
+        "type": "run_created",
+        "actor": "system",
+        "payload": {
+          "max_calls": 8
+        },
+        "created_at": "2026-12-01T06:18:32.478848Z",
+        "source": "run",
+        "execution_id": null
+      }
+    ],
+    "11111111-1111-4111-8111-111111111104": [
+      {
+        "id": 8,
+        "run_id": "11111111-1111-4111-8111-111111111104",
+        "tenant_id": "33333333-3333-4333-8333-333333333333",
+        "seq": 1,
+        "type": "run_created",
+        "actor": "system",
+        "payload": {
+          "max_calls": 8
+        },
+        "created_at": "2026-12-01T06:08:32.478848Z",
+        "source": "run",
+        "execution_id": null
+      },
+      {
+        "id": 9,
+        "run_id": "11111111-1111-4111-8111-111111111104",
+        "tenant_id": "33333333-3333-4333-8333-333333333333",
+        "seq": 2,
+        "type": "gate_rejection_emitted",
+        "actor": "gate",
+        "payload": {
+          "gate_rejection_count": 1
+        },
+        "created_at": "2026-12-01T06:11:22.478848Z",
+        "source": "run",
+        "execution_id": null
+      }
+    ]
+  },
+  "decisions": {},
+  "verifications": {
+    "11111111-1111-4111-8111-111111111102": {
+      "verdict": "recovered",
+      "reason": "verified_recovery",
+      "verifier_version": "v1:demo-feature11",
+      "pre_metrics": {
+        "gateway": {
+          "error_rate": 0.28,
+          "p95_latency_ms": 420.5,
+          "rps": 19.8
+        },
+        "target": {
+          "error_rate": 0.31,
+          "p95_latency_ms": 410.0,
+          "rps": 19.8
+        }
+      },
+      "post_metrics": {
+        "gateway": {
+          "error_rate": 0.0,
+          "p95_latency_ms": 34.0,
+          "rps": 20.1
+        },
+        "target": {
+          "error_rate": 0.0,
+          "p95_latency_ms": 24.5,
+          "rps": 20.1
+        }
+      },
+      "probe_result": {
+        "success_count": 5,
+        "total_count": 5,
+        "p95_latency_ms": 33.0
+      },
+      "samples": [
+        {
+          "interval_index": 1,
+          "window_start": "2026-12-01T06:33:42.478848Z",
+          "window_end": "2026-12-01T06:33:57.478848Z",
+          "interval_healthy": true
+        },
+        {
+          "interval_index": 2,
+          "window_start": "2026-12-01T06:33:57.478848Z",
+          "window_end": "2026-12-01T06:34:12.478848Z",
+          "interval_healthy": true
+        }
+      ]
+    }
+  },
+  "sessions": {
+    "737a01af-fa5d-4b78-af06-80f1dbfe7eda": {
+      "user_id": "44444444-4444-4444-8444-444444444444",
+      "tenant_id": "33333333-3333-4333-8333-333333333333",
+      "role": "reviewer"
+    }
+  }
+}

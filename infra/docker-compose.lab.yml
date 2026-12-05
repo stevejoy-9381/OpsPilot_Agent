@@ -16,8 +16,10 @@ name: opspilot
 
 networks:
   lab:
+    internal: true
   lab-admin:
     internal: true
+  gateway_ingress:
 
 x-lab-python-service: &lab-service
   build:
@@ -141,6 +143,10 @@ services:
     ports:
       # Only gateway publishes a port, bound strictly to 127.0.0.1
       - "127.0.0.1:8080:8000"
+    networks:
+      - lab
+      - lab-admin
+      - gateway_ingress
     depends_on:
       orders:
         condition: service_healthy

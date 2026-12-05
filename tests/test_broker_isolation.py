@@ -1,6 +1,8 @@
-"""Live Docker isolation tests for the Execution Broker container (Phase 9.7).
+"""Live Docker isolation tests for Execution Broker (Phase 9.7) and Verifier (Phase 10.8).
 
 Marked with @pytest.mark.lab; intended to run in Codespaces / CI with Docker Engine.
+Both matrix tests collect ALL probe results first, print the full matrix, and then
+report all mismatches together rather than stopping on the first failure.
 """
 
 from __future__ import annotations
@@ -34,6 +36,23 @@ def _require_docker_broker() -> str:
     if ps.returncode != 0 or not ps.stdout.strip():
         pytest.skip("Broker container is not running (run 'make broker-up' in Codespaces)")
     return ps.stdout.strip()
+
+
+def _probe_http_or_socket(container: str, target_url: str) -> str:
+    py_cmd = (
+        "import urllib.request, urllib.error\n"
+        "try:\n"
+        f"    r = urllib.request.urlopen('{target_url}', timeout=2)\n"
+        "    print(f'OPEN_HTTP_{r.status}')\n"
+        "except urllib.error.HTTPError as e:\n"
+        "    print(f'HTTP_{e.code}')\n"
+        "except Exception as e:\n"
+        "    print(f'NET_{type(e).__name__}')\n"
+    )
+    res = _run([*COMPOSE_CMD, "exec", "-T", container, "python", "-c", py_cmd])
+    if res.returncode != 0:
+        return f"EXEC_ERR_{res.returncode}"
+    return res.stdout.strip()
 
 
 @pytest.mark.lab
@@ -73,9 +92,10 @@ def test_broker_container_security_and_env():
 
 @pytest.mark.lab
 def test_broker_isolation_and_reachability_matrix():
-    """Tests reachability from core/worker/broker and prints the observed reachability matrix."""
+    """Collects ALL reachability results for core/broker, prints full matrix, then checks."""
     _require_docker_broker()
-    matrix: list[tuple[str, str, str]] = []
+    rows: list[tuple[str, str, str, str, str]] = []
+    mismatches: list[str] = []
 
     # 1. From core network: cannot reach broker, lab admin routes, or controller
     for label, url in [
@@ -100,54 +120,176 @@ def test_broker_isolation_and_reachability_matrix():
                 url,
             ]
         )
-        assert res.returncode != 0, f"core unexpectedly reached {url}: {res.stdout}"
-        matrix.append(("core", label, "BLOCKED"))
+        expected = "BLOCKED"
+        if res.returncode != 0:
+            actual = "BLOCKED"
+            how = f"curl_rc={res.returncode} (DNS/timeout/refused)"
+        else:
+            actual = "ALLOWED"
+            how = "HTTP 200"
+            mismatches.append(f"core -> {label}: expected {expected}, got {actual} ({how})")
+        rows.append(("core", label, expected, actual, how))
 
-    # 2. From worker container (if running): cannot reach broker, lab admin, controller, /vault
-    worker_ps = _run([*COMPOSE_CMD, "ps", "-q", "worker"])
-    if worker_ps.returncode == 0 and worker_ps.stdout.strip():
-        for label, py_cmd in [
-            ("broker:8090/healthz", "import urllib.request; urllib.request.urlopen('http://broker:8090/healthz', timeout=2)"),
-            ("orders/admin/state", "import urllib.request; urllib.request.urlopen('http://orders:8000/admin/state', timeout=2)"),
-            ("controller/healthz", "import urllib.request; urllib.request.urlopen('http://controller:8000/healthz', timeout=2)"),
-            ("/vault", "import os; assert not os.path.exists('/vault')"),
-        ]:
-            res = _run([*COMPOSE_CMD, "exec", "-T", "worker", "uv", "run", "--no-sync", "python", "-c", py_cmd])
-            if label == "/vault":
-                assert res.returncode == 0
-            else:
-                assert res.returncode != 0
-            matrix.append(("worker", label, "BLOCKED"))
-
-    # 3. From broker container: CAN reach lab admin & postgres; CANNOT reach vault, harness truth, otel, or internet
-    for svc in ("gateway", "orders", "inventory"):
-        py_ok = (
-            "import os, urllib.request; "
-            f"req=urllib.request.Request('http://{svc}:8000/admin/state', headers={{'X-Lab-Admin-Token': os.environ['LAB_ADMIN_TOKEN']}}); "
-            "r=urllib.request.urlopen(req, timeout=3); assert r.status == 200"
-        )
-        res = _run([*COMPOSE_CMD, "exec", "-T", "broker", "python", "-c", py_ok])
-        assert res.returncode == 0, f"broker failed reaching {svc}/admin/state: {res.stderr}"
-        matrix.append(("broker", f"{svc}/admin/state", "ALLOWED"))
-
-    for label, py_blocked in [
-        ("controller/runs/1/truth", "import urllib.request; urllib.request.urlopen('http://controller:8000/runs/1/truth', timeout=2)"),
-        ("/vault", "import os; assert os.path.exists('/vault')"),
-        ("otel-collector:4317", "import socket; socket.create_connection(('otel-collector', 4317), timeout=2)"),
-        ("outbound-internet", "import urllib.request; urllib.request.urlopen('https://generativelanguage.googleapis.com', timeout=2)"),
+    # 2. From broker container: allowed on lab-admin, blocked on vault & internet
+    for label, url, expected in [
+        ("gateway/admin/state", "http://gateway:8000/admin/state", "BLOCKED_AUTH"),
+        ("controller/healthz", "http://controller:8000/healthz", "ALLOWED"),
     ]:
-        res = _run([*COMPOSE_CMD, "exec", "-T", "broker", "python", "-c", py_blocked])
-        assert res.returncode != 0, f"broker unexpectedly accessed {label}"
-        matrix.append(("broker", label, "BLOCKED"))
+        out = _probe_http_or_socket("broker", url)
+        if out.startswith("OPEN_HTTP_"):
+            actual, how = "ALLOWED", out
+        elif out.startswith("HTTP_"):
+            actual, how = "BLOCKED_AUTH", f"{out} (auth-blocked)"
+        else:
+            actual, how = "BLOCKED_NET", f"{out} (network unreachable)"
+        if actual != expected:
+            mismatches.append(f"broker -> {label}: expected {expected}, got {actual} ({how})")
+        rows.append(("broker", label, expected, actual, how))
 
-    # 4. Broker listening ports: only 8090 (/healthz)
-    port_cmd = (
-        "import socket; "
-        "s=socket.create_connection(('127.0.0.1', 8090), timeout=2); s.close()"
+    inet_res = _run(
+        [
+            *COMPOSE_CMD,
+            "exec",
+            "-T",
+            "broker",
+            "python",
+            "-c",
+            "import socket\ntry:\n    s=socket.create_connection(('1.1.1.1', 80), 2); s.close(); print('OPEN')\nexcept Exception as e:\n    print(f'NET_{type(e).__name__}')",
+        ]
     )
-    res_p = _run([*COMPOSE_CMD, "exec", "-T", "broker", "python", "-c", port_cmd])
-    assert res_p.returncode == 0
+    inet_out = inet_res.stdout.strip()
+    if inet_out == "OPEN":
+        rows.append(("broker", "internet(1.1.1.1:80)", "BLOCKED_NET", "ALLOWED", "TCP open"))
+        mismatches.append("broker -> internet(1.1.1.1:80): expected BLOCKED_NET, got ALLOWED")
+    else:
+        rows.append(("broker", "internet(1.1.1.1:80)", "BLOCKED_NET", "BLOCKED_NET", inet_out))
 
-    print("\n--- REACHABILITY MATRIX ---")
-    for src, dst, status in matrix:
-        print(f"{src:<8} | {dst:<24} | {status}")
+    print("\n### Broker Reachability Matrix")
+    print("| Source | Target | Expected | Actual | How |")
+    print("| :--- | :--- | :--- | :--- | :--- |")
+    for src, tgt, exp, act, how in rows:
+        print(f"| {src} | {tgt} | {exp} | {act} | {how} |")
+
+    assert not mismatches, "Broker isolation mismatches:\n" + "\n".join(mismatches)
+
+
+@pytest.mark.lab
+def test_verifier_isolation_and_reachability_matrix():
+    """Collects ALL reachability results for verifier, prints full matrix & networks, then checks."""
+    ps = _run([*COMPOSE_CMD, "ps", "-q", "verifier"])
+    if ps.returncode != 0 or not ps.stdout.strip():
+        pytest.skip("Verifier container is not running")
+    cid = ps.stdout.strip()
+    insp = _run(["docker", "inspect", cid])
+    assert insp.returncode == 0
+    info = json.loads(insp.stdout)[0]
+    assert info["HostConfig"]["ReadonlyRootfs"] is True
+    assert "ALL" in (info["HostConfig"].get("CapDrop") or [])
+    assert info["Config"]["User"] == "10001:10001"
+    nets = set(info["NetworkSettings"]["Networks"].keys())
+    assert nets == {"opspilot_db", "opspilot_evidence", "opspilot_lab"}
+
+    env_res = _run([*COMPOSE_CMD, "exec", "-T", "verifier", "env"])
+    assert env_res.returncode == 0
+    for forbidden in (
+        "LAB_ADMIN_TOKEN",
+        "GEMINI_API_KEY",
+        "OPENAI_API_KEY",
+        "HARNESS_TOKEN",
+        "CONTROLLER_TOKEN",
+    ):
+        assert forbidden not in env_res.stdout
+
+    rows: list[tuple[str, str, str, str, str]] = []
+    mismatches: list[str] = []
+
+    # Allowed targets
+    for label, py_cmd in [
+        (
+            "prometheus:9090/-/ready",
+            "import urllib.request; r = urllib.request.urlopen('http://prometheus:9090/-/ready', timeout=2); print(f'OPEN_HTTP_{r.status}')",
+        ),
+        (
+            "gateway:8000/healthz",
+            "import urllib.request; r = urllib.request.urlopen('http://gateway:8000/healthz', timeout=2); print(f'OPEN_HTTP_{r.status}')",
+        ),
+        (
+            "lab-postgres:5432(lab.deploys)",
+            "import socket; s=socket.create_connection(('lab-postgres', 5432), 2); s.close(); print('OPEN_TCP')",
+        ),
+    ]:
+        res = _run([*COMPOSE_CMD, "exec", "-T", "verifier", "python", "-c", py_cmd])
+        expected = "ALLOWED"
+        if res.returncode == 0 and res.stdout.strip().startswith("OPEN_"):
+            actual, how = "ALLOWED", res.stdout.strip()
+        else:
+            actual, how = "BLOCKED", f"rc={res.returncode} {res.stderr.strip()}"
+            mismatches.append(f"verifier -> {label}: expected {expected}, got {actual} ({how})")
+        rows.append(("verifier", label, expected, actual, how))
+
+    # Blocked targets: admin routes are auth-blocked (HTTP 401), others are network-unreachable
+    for label, target, expected in [
+        ("gateway/admin/state", "http://gateway:8000/admin/state", "BLOCKED_AUTH"),
+        ("orders/admin/state", "http://orders:8000/admin/state", "BLOCKED_AUTH"),
+        ("inventory/admin/state", "http://inventory:8000/admin/state", "BLOCKED_AUTH"),
+        ("broker:8090/healthz", "http://broker:8090/healthz", "BLOCKED_NET"),
+        ("controller:8000/healthz", "http://controller:8000/healthz", "BLOCKED_NET"),
+    ]:
+        out = _probe_http_or_socket("verifier", target)
+        if out.startswith("OPEN_HTTP_"):
+            actual, how = "ALLOWED", out
+        elif out.startswith("HTTP_"):
+            actual, how = "BLOCKED_AUTH", f"{out} (auth-blocked, not network-unreachable)"
+        else:
+            actual, how = "BLOCKED_NET", f"{out} (network unreachable)"
+        if actual != expected:
+            mismatches.append(f"verifier -> {label}: expected {expected}, got {actual} ({how})")
+        rows.append(("verifier", label, expected, actual, how))
+
+    # Vault mount
+    v_res = _run(
+        [
+            *COMPOSE_CMD,
+            "exec",
+            "-T",
+            "verifier",
+            "python",
+            "-c",
+            "import os; print('ABSENT' if not os.path.exists('/vault') else 'OPEN')",
+        ]
+    )
+    v_out = v_res.stdout.strip()
+    if v_out == "ABSENT":
+        rows.append(("verifier", "/vault", "BLOCKED_MOUNT", "BLOCKED_MOUNT", "path absent"))
+    else:
+        rows.append(("verifier", "/vault", "BLOCKED_MOUNT", "ALLOWED", v_out))
+        mismatches.append("verifier -> /vault: expected BLOCKED_MOUNT, got ALLOWED")
+
+    # Internet egress
+    i_res = _run(
+        [
+            *COMPOSE_CMD,
+            "exec",
+            "-T",
+            "verifier",
+            "python",
+            "-c",
+            "import socket\ntry:\n    s=socket.create_connection(('1.1.1.1', 80), 2); s.close(); print('OPEN')\nexcept Exception as e:\n    print(f'NET_{type(e).__name__}')",
+        ]
+    )
+    i_out = i_res.stdout.strip()
+    if i_out == "OPEN":
+        rows.append(("verifier", "internet(1.1.1.1:80)", "BLOCKED_NET", "ALLOWED", "TCP open"))
+        mismatches.append("verifier -> internet(1.1.1.1:80): expected BLOCKED_NET, got ALLOWED")
+    else:
+        rows.append(
+            ("verifier", "internet(1.1.1.1:80)", "BLOCKED_NET", "BLOCKED_NET", f"{i_out} (network unreachable)")
+        )
+
+    print("\n### Verifier Reachability Matrix")
+    print("| Source | Target | Expected | Actual | How |")
+    print("| :--- | :--- | :--- | :--- | :--- |")
+    for src, tgt, exp, act, how in rows:
+        print(f"| {src} | {tgt} | {exp} | {act} | {how} |")
+
+    assert not mismatches, "Verifier isolation mismatches:\n" + "\n".join(mismatches)

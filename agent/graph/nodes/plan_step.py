@@ -148,7 +148,7 @@ def plan_step_node(
     except BudgetExceededError as budget_err:
         return _handle_token_budget_exceeded(state, budget_err, run_service)
 
-    tokens_consumed_this_turn = result.token_usage.total_tokens
+    tokens_consumed_this_turn = result.token_usage.total_tokens or 0
 
     # 3. Provider error or timeout -> terminate with typed provider failure
     if result.error and result.error.error_type in ("provider_error", "timeout"):
@@ -187,7 +187,7 @@ def plan_step_node(
         except BudgetExceededError as budget_err:
             return _handle_token_budget_exceeded(state, budget_err, run_service)
 
-        tokens_consumed_this_turn += repair_result.token_usage.total_tokens
+        tokens_consumed_this_turn += repair_result.token_usage.total_tokens or 0
 
         if repair_result.is_success:
             # Repair succeeded!
@@ -263,7 +263,7 @@ def plan_step_node(
         except BudgetExceededError as budget_err:
             return _handle_token_budget_exceeded(state, budget_err, run_service)
 
-        tokens_consumed_this_turn += repair_result.token_usage.total_tokens
+        tokens_consumed_this_turn += repair_result.token_usage.total_tokens or 0
 
         if repair_result.is_success:
             repaired_step = repair_result.parsed

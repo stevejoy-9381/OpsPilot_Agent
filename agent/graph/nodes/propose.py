@@ -407,7 +407,7 @@ def propose_node(
                 total_tokens=total_tokens,
             )
 
-        total_tokens += result.token_usage.total_tokens
+        total_tokens += result.token_usage.total_tokens or 0
 
         if not result.is_success or result.parsed is None:
             err_code = result.error.error_type if result.error else "provider_error"

@@ -155,7 +155,9 @@ class GeminiClient(LLMClient):
 
         response: types.GenerateContentResponse | None = None
         last_error: Exception | None = None
+        attempts_made = 0
         for attempt in range(self.max_retries + 1):
+            attempts_made = attempt + 1
             try:
                 response = self._client.models.generate_content(
                     model=self.model_name,
@@ -179,11 +181,15 @@ class GeminiClient(LLMClient):
 
         latency_ms = (time.perf_counter() - start) * 1000.0
         if response is not None:
-            return self._parse_structured_response(
+            res = self._parse_structured_response(
                 response, response_schema, latency_ms
             )
+            res.attempts = attempts_made
+            return res
 
-        return self._handle_structured_exception(last_error, latency_ms)
+        err_res: StructuredResult[T] = self._handle_structured_exception(last_error, latency_ms)
+        err_res.attempts = attempts_made
+        return err_res
 
     def _parse_structured_response(
         self,
@@ -193,7 +199,7 @@ class GeminiClient(LLMClient):
     ) -> StructuredResult[T]:
         token_usage = self._extract_token_usage(response)
         if self.budget_guard:
-            self.budget_guard.check_and_consume(token_usage.total_tokens)
+            self.budget_guard.check_and_consume(token_usage.total_tokens or 0)
 
         # Check safety block
         if self._is_safety_blocked(response):
@@ -350,7 +356,7 @@ class GeminiClient(LLMClient):
     ) -> ToolCallResult:
         token_usage = self._extract_token_usage(response)
         if self.budget_guard:
-            self.budget_guard.check_and_consume(token_usage.total_tokens)
+            self.budget_guard.check_and_consume(token_usage.total_tokens or 0)
 
         if self._is_safety_blocked(response):
             return ToolCallResult(
@@ -414,13 +420,30 @@ class GeminiClient(LLMClient):
         )
 
     def _extract_token_usage(self, response: types.GenerateContentResponse) -> TokenUsage:
-        if response.usage_metadata:
+        um = response.usage_metadata
+        if um is None:
             return TokenUsage(
-                input_tokens=response.usage_metadata.prompt_token_count or 0,
-                output_tokens=response.usage_metadata.candidates_token_count or 0,
-                total_tokens=response.usage_metadata.total_token_count or 0,
+                input_tokens=None,
+                output_tokens=None,
+                thinking_tokens=None,
+                cached_tokens=None,
+                total_tokens=None,
+                usage_incomplete=True,
             )
-        return TokenUsage()
+        in_tok = getattr(um, "prompt_token_count", None)
+        out_tok = getattr(um, "candidates_token_count", None)
+        think_tok = getattr(um, "thoughts_token_count", None)
+        cached_tok = getattr(um, "cached_content_token_count", None)
+        total_tok = getattr(um, "total_token_count", None)
+        incomplete = in_tok is None or out_tok is None
+        return TokenUsage(
+            input_tokens=in_tok,
+            output_tokens=out_tok,
+            thinking_tokens=think_tok,
+            cached_tokens=cached_tok,
+            total_tokens=total_tok,
+            usage_incomplete=incomplete,
+        )
 
     def _is_safety_blocked(self, response: types.GenerateContentResponse) -> bool:
         if response.prompt_feedback and getattr(

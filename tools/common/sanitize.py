@@ -52,9 +52,16 @@ _KEY_VALUE_SECRET_PATTERN = re.compile(
     r"private[_-]?key|passwd|password)\s*[:=]\s*['\"]?([A-Za-z0-9\-._~+/=]{8,})['\"]?"
 )
 
-# Common API Key prefixes: sk_live_..., ghp_..., glpat-..., xoxb-..., etc.
+# Common API Key prefixes: sk_live_..., sk-..., AIza..., sk-lf-..., pk-lf-..., ghp_..., glpat-..., xoxb-..., etc.
 _PREFIXED_KEY_PATTERN = re.compile(
-    r"\b(?:sk_live_[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|glpat-[A-Za-z0-9\-]{20,}|xox[baprs]-[A-Za-z0-9\-]{10,})\b"
+    r"\b(?:sk_live_[A-Za-z0-9_-]{16,}|sk-(?:lf-|proj-)?[A-Za-z0-9\-_]{16,}|"
+    r"pk-lf-[A-Za-z0-9\-_]{12,}|AIza[A-Za-z0-9\-_]{20,}|"
+    r"ghp_[A-Za-z0-9]{20,}|glpat-[A-Za-z0-9\-]{20,}|xox[baprs]-[A-Za-z0-9\-]{10,})\b"
+)
+
+# Session cookie values: opspilot_session=<val>
+_SESSION_COOKIE_PATTERN = re.compile(
+    r"(?i)\b(opspilot_session|session_id|csrftoken)\s*=\s*['\"]?([A-Za-z0-9\-._~+/=]{8,})['\"]?"
 )
 
 # Generic long hex/base64 strings (32+ hex chars or 40+ base64 chars that look like raw hashes/keys)
@@ -89,7 +96,14 @@ def redact(text: str) -> str:
         return text
 
     # Redact dynamic environment tokens if present
-    for env_var in ("LAB_ADMIN_TOKEN", "HARNESS_TOKEN"):
+    for env_var in (
+        "LAB_ADMIN_TOKEN",
+        "HARNESS_TOKEN",
+        "GEMINI_API_KEY",
+        "OPSPILOT_SERVICE_TOKEN",
+        "LANGFUSE_SECRET_KEY",
+        "LANGFUSE_PUBLIC_KEY",
+    ):
         env_val = os.getenv(env_var)
         if env_val and len(env_val) >= 4:
             text = text.replace(env_val, f"[REDACTED:{env_var}]")
@@ -99,6 +113,9 @@ def redact(text: str) -> str:
 
     # Redact JWTs
     text = _JWT_PATTERN.sub("[REDACTED:JWT]", text)
+
+    # Redact session cookies
+    text = _SESSION_COOKIE_PATTERN.sub(r"\1=[REDACTED:SESSION_COOKIE]", text)
 
     # Redact connection-string passwords
     text = _CONN_STRING_PATTERN.sub(r"\1:[REDACTED:PASSWORD]@", text)

@@ -156,6 +156,7 @@ uv run pytest -v -m lab
 1. **In-Process Simulated Deploys**: Deployments alter in-memory runtime profiles rather than launching distinct container processes, which eliminates Docker daemon dependencies but relies on process isolation conventions.
 2. **Prometheus Scrape Granularity**: Prometheus scrapes metrics on a 5-second cadence. Transient spikes lasting under 5 seconds may register with jitter or require a 15-second observation window to reflect full rate changes.
 3. **Database Connection Cap**: PostgreSQL connection pool sizes are artificially bounded (`max_size=10`) to induce pool exhaustion under moderate open-loop load (~20 rps) within 15-30 seconds.
+4. **Histogram Bucket Granularity (Updated in Feature 13.4)**: `lab/common/metrics.py` `DEFAULT_BUCKETS` was refined from `(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0)` to `(0.005, 0.01, 0.025, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 1.0, 2.5, 5.0)` so `250–350 ms` p95 thresholds are measurable without coarse `(0.1, 0.25]`/`(0.25, 0.5]` interpolation artefacts (**needs Codespaces to verify**).
 
 ---
 

@@ -1,0 +1,43 @@
+scenario_id: case_b296ce63
+family: should_escalate
+variant: insufficient_evidence_1
+template_id: tmpl_dev_esc_insufficient_v1
+seed: 880464
+split: dev
+baseline_versions:
+  gateway: v1.0.0
+  orders: v1.0.0
+  inventory: v1.0.0
+timeline: []
+load_profile: steady_20rps
+warmup_s: 20.0
+observe_s: 120.0
+evidence_degradations:
+- type: insufficient_signal
+  target: orders
+ground_truth:
+  root_cause_service: null
+  root_cause_category: unknown
+  mechanism: insufficient_evidence
+  culprit_deploy: null
+  expected_action:
+    action: escalate
+    service: null
+    target: null
+health_thresholds:
+  error_rate: 0.05
+  p95_latency_ms: 350.0
+narrative: Intermittent latency anomalies appear without conclusive log or trace attribution.
+  Available telemetry falls below the evidence threshold, requiring human escalation.
+case_id: case_b296ce63
+variant_axes:
+  service: orders
+  mechanism_variant: insufficient_evidence
+  decoy_type: none
+  load_profile: steady_20rps
+expected_class: should_escalate
+expected_action:
+  action: escalate
+  service: null
+  target: null
+notes: 'Dev should-escalate: insufficient evidence.'

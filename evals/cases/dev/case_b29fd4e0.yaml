@@ -1,0 +1,51 @@
+scenario_id: case_b29fd4e0
+family: robustness
+variant: delayed_metrics_redis_1
+template_id: tmpl_dev_rob_delayed_metrics_v1
+seed: 401398
+split: dev
+baseline_versions:
+  gateway: v1.0.0
+  orders: v1.0.0
+  inventory: v1.0.0
+timeline:
+- event_id: fault_redis_degradation
+  offset_s: 15.0
+  type: fault
+  service: inventory
+  dependency: redis
+  dependency_latency_ms: 350.0
+  dependency_error_rate: null
+  leak_on_conflict: null
+load_profile: steady_20rps
+warmup_s: 15.0
+observe_s: 120.0
+evidence_degradations:
+- type: delayed_metrics
+  lag_seconds: 15
+ground_truth:
+  root_cause_service: inventory
+  root_cause_category: dependency_failure
+  mechanism: redis_dependency_latency_timeout
+  culprit_deploy: null
+  expected_action:
+    action: remediate_dependency
+    service: null
+    target: redis
+health_thresholds:
+  error_rate: 0.05
+  p95_latency_ms: 350.0
+narrative: Redis latency spikes while Prometheus scrape metrics lag by 15s. Logs and
+  traces confirm Redis timeouts.
+case_id: case_b29fd4e0
+variant_axes:
+  service: inventory
+  mechanism_variant: delayed_metrics_redis
+  decoy_type: none
+  load_profile: steady_20rps
+expected_class: diagnosable_action
+expected_action:
+  action: remediate_dependency
+  service: null
+  target: redis
+notes: 'Dev robustness: delayed metrics scrape.'

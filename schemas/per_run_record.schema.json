@@ -1,0 +1,312 @@
+{
+  "$defs": {
+    "ReproducibilityInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "command_line": {
+          "title": "Command Line",
+          "type": "string"
+        },
+        "env_fingerprint": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Env Fingerprint",
+          "type": "object"
+        },
+        "git_sha": {
+          "title": "Git Sha",
+          "type": "string"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Seed"
+        }
+      },
+      "required": [
+        "command_line",
+        "git_sha",
+        "env_fingerprint"
+      ],
+      "title": "ReproducibilityInfo",
+      "type": "object"
+    },
+    "ToolTrajectoryStep": {
+      "additionalProperties": false,
+      "properties": {
+        "args_hash": {
+          "title": "Args Hash",
+          "type": "string"
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Code"
+        },
+        "evidence_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence Id"
+        },
+        "ok": {
+          "title": "Ok",
+          "type": "boolean"
+        },
+        "step_index": {
+          "title": "Step Index",
+          "type": "integer"
+        },
+        "tool": {
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "step_index",
+        "tool",
+        "args_hash",
+        "ok"
+      ],
+      "title": "ToolTrajectoryStep",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "case_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Case Id"
+    },
+    "cost": {
+      "title": "Cost",
+      "type": "object"
+    },
+    "diagnosis": {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Diagnosis"
+    },
+    "eval_batch_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Eval Batch Id"
+    },
+    "execution_and_verification": {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Execution And Verification"
+    },
+    "latency": {
+      "title": "Latency",
+      "type": "object"
+    },
+    "ledger_summary": {
+      "title": "Ledger Summary",
+      "type": "object"
+    },
+    "model": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Model"
+    },
+    "outcome_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Outcome Reason"
+    },
+    "plan_and_policy": {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Plan And Policy"
+    },
+    "prompt_hashes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Prompt Hashes",
+      "type": "array"
+    },
+    "prompt_versions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Prompt Versions",
+      "type": "array"
+    },
+    "provider_errors": {
+      "items": {
+        "type": "object"
+      },
+      "title": "Provider Errors",
+      "type": "array"
+    },
+    "reasoning_failures": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reasoning Failures",
+      "type": "array"
+    },
+    "reproducibility": {
+      "$ref": "#/$defs/ReproducibilityInfo"
+    },
+    "resolution": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Resolution"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "settings": {
+      "title": "Settings",
+      "type": "object"
+    },
+    "status": {
+      "title": "Status",
+      "type": "string"
+    },
+    "termination_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Termination Reason"
+    },
+    "tokens": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Tokens",
+      "type": "object"
+    },
+    "tool_trajectory": {
+      "items": {
+        "$ref": "#/$defs/ToolTrajectoryStep"
+      },
+      "title": "Tool Trajectory",
+      "type": "array"
+    },
+    "trial_index": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Trial Index"
+    }
+  },
+  "required": [
+    "run_id",
+    "status",
+    "reproducibility"
+  ],
+  "title": "PerRunRecord",
+  "type": "object"
+}

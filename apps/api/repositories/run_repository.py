@@ -15,6 +15,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import and_, func, or_, select, update
+from sqlalchemy.orm import load_only
 
 from apps.api.domain.context import TenantContext
 from apps.api.domain.errors import (
@@ -50,6 +51,16 @@ class RunRepository(BaseRepository):
             RunModel.id == run_id,
             RunModel.tenant_id == ctx.tenant_id,
         )
+        if ctx.role in ("broker", "system"):
+            stmt = stmt.options(
+                load_only(
+                    RunModel.id,
+                    RunModel.tenant_id,
+                    RunModel.status,
+                    RunModel.version,
+                    RunModel.last_error,
+                )
+            ).execution_options(populate_existing=True)
         run = self.session.scalar(stmt)
         if run is None:
             raise NotFoundError(f"Run {run_id} not found for tenant {ctx.tenant_id}")
@@ -137,7 +148,8 @@ class RunRepository(BaseRepository):
         self.session.flush()
         # Re-fetch updated run within current transaction and refresh DB-trigger generated fields
         run = self.get_by_id(ctx, run_id)
-        self.session.refresh(run)
+        if ctx.role not in ("broker", "system"):
+            self.session.refresh(run)
         return run
 
     def record_error(

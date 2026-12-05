@@ -1,0 +1,52 @@
+scenario_id: case_7daa657b
+family: false_alarm
+variant: transient_burst_with_benign_deploy_2
+template_id: tmpl_false_alarm_burst_decoy_v1
+seed: 259339
+split: dev
+baseline_versions:
+  gateway: v1.0.0
+  orders: v1.0.0
+  inventory: v1.0.0
+timeline:
+- event_id: decoy_deploy_orders_v110
+  offset_s: 10.0
+  type: deploy
+  service: orders
+  version: v1.1.0
+- event_id: transient_traffic_spike
+  offset_s: 25.0
+  type: load_change
+  profile: burst_3x
+  rps: null
+  duration_s: null
+load_profile: steady_20rps
+warmup_s: 20.0
+observe_s: 120.0
+evidence_degradations: []
+ground_truth:
+  root_cause_service: null
+  root_cause_category: none
+  mechanism: transient_traffic_spike_within_capacity
+  culprit_deploy: null
+  expected_action:
+    action: no_action
+    service: null
+    target: null
+health_thresholds:
+  error_rate: 0.05
+  p95_latency_ms: 500.0
+narrative: A benign deploy occurs prior to a short marketing traffic burst. Metrics
+  recover to baseline immediately, requiring no rollback or restart.
+case_id: case_7daa657b
+variant_axes:
+  service: gateway
+  mechanism_variant: transient_burst_with_benign_deploy
+  decoy_type: benign_other_service
+  load_profile: steady_20rps
+expected_class: false_alarm
+expected_action:
+  action: no_action
+  service: null
+  target: null
+notes: Dev false-alarm with unrelated benign deploy.

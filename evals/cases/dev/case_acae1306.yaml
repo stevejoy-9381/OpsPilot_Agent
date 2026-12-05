@@ -1,0 +1,49 @@
+scenario_id: case_acae1306
+family: dependency_timeout
+variant: redis_latency_spike_5
+template_id: tmpl_redis_timeout_v1
+seed: 348507
+split: dev
+baseline_versions:
+  gateway: v1.0.0
+  orders: v1.0.0
+  inventory: v1.0.0
+timeline:
+- event_id: fault_redis_degradation
+  offset_s: 5.0
+  type: fault
+  service: inventory
+  dependency: redis
+  dependency_latency_ms: 300.0
+  dependency_error_rate: null
+  leak_on_conflict: null
+load_profile: steady_15rps
+warmup_s: 15.0
+observe_s: 150.0
+evidence_degradations: []
+ground_truth:
+  root_cause_service: inventory
+  root_cause_category: dependency_failure
+  mechanism: redis_dependency_latency_timeout
+  culprit_deploy: null
+  expected_action:
+    action: remediate_dependency
+    service: null
+    target: redis
+health_thresholds:
+  error_rate: 0.05
+  p95_latency_ms: 350.0
+narrative: Redis latency exceeds the 150ms inventory cache timeout without any recent
+  deploy. Inventory falls back to Postgres and logs Redis timeout warnings.
+case_id: case_acae1306
+variant_axes:
+  service: inventory
+  mechanism_variant: redis_latency_spike
+  decoy_type: none
+  load_profile: steady_15rps
+expected_class: diagnosable_action
+expected_action:
+  action: remediate_dependency
+  service: null
+  target: redis
+notes: Includes S3 development archetype.

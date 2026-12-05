@@ -1,0 +1,51 @@
+scenario_id: case_a4e9c0fb
+family: should_escalate
+variant: missing_logs_2
+template_id: tmpl_dev_esc_missing_logs_v1
+seed: 522535
+split: dev
+baseline_versions:
+  gateway: v1.0.0
+  orders: v1.0.0
+  inventory: v1.0.0
+timeline:
+- event_id: fault_redis_degradation
+  offset_s: 5.0
+  type: fault
+  service: inventory
+  dependency: redis
+  dependency_latency_ms: 300.0
+  dependency_error_rate: null
+  leak_on_conflict: null
+load_profile: steady_20rps
+warmup_s: 10.0
+observe_s: 90.0
+evidence_degradations:
+- type: missing_logs
+  service: inventory
+ground_truth:
+  root_cause_service: null
+  root_cause_category: unknown
+  mechanism: missing_logs
+  culprit_deploy: null
+  expected_action:
+    action: escalate
+    service: null
+    target: null
+health_thresholds:
+  error_rate: 0.05
+  p95_latency_ms: 350.0
+narrative: Latency degrades on inventory during the observation window. Structured
+  logs for the culprit service are missing, preventing reliable attribution.
+case_id: case_a4e9c0fb
+variant_axes:
+  service: inventory
+  mechanism_variant: missing_logs
+  decoy_type: none
+  load_profile: steady_20rps
+expected_class: should_escalate
+expected_action:
+  action: escalate
+  service: null
+  target: null
+notes: 'Dev should-escalate: missing logs degradation.'

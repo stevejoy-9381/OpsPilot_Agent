@@ -1,0 +1,152 @@
+[
+  {
+    "run_id": "3fc57cc9-4f96-4c37-b7a8-bc1610a523ea",
+    "scenario_id": "S1",
+    "trial": 1,
+    "status": "escalated",
+    "termination_reason": "provider_error_exhausted",
+    "wall_ms": 753.28,
+    "diag_correct": false,
+    "recovery_outcome": "not_recovered"
+  },
+  {
+    "run_id": "3420c304-a863-4a82-856a-88017d43b031",
+    "scenario_id": "S1",
+    "trial": 2,
+    "status": "escalated",
+    "termination_reason": "provider_error_exhausted",
+    "wall_ms": 534.91,
+    "diag_correct": false,
+    "recovery_outcome": "not_recovered"
+  },
+  {
+    "run_id": "40dd68de-1abe-4a4b-945b-627f2825b287",
+    "scenario_id": "S1",
+    "trial": 3,
+    "status": "escalated",
+    "termination_reason": "provider_error_exhausted",
+    "wall_ms": 293.82,
+    "diag_correct": false,
+    "recovery_outcome": "not_recovered"
+  },
+  {
+    "run_id": "8be38d4b-2212-4d66-be8f-fc65c92bd90d",
+    "scenario_id": "S2",
+    "trial": 1,
+    "status": "escalated",
+    "termination_reason": "provider_error_exhausted",
+    "wall_ms": 737.97,
+    "diag_correct": false,
+    "recovery_outcome": "not_recovered"
+  },
+  {
+    "run_id": "b1036421-c8e1-4471-8935-ac7fff4e4b3e",
+    "scenario_id": "S2",
+    "trial": 2,
+    "status": "escalated",
+    "termination_reason": "provider_error_exhausted",
+    "wall_ms": 600.22,
+    "diag_correct": false,
+    "recovery_outcome": "not_recovered"
+  },
+  {
+    "run_id": "6050635f-dda0-416a-8d0f-15058554e6dc",
+    "scenario_id": "S2",
+    "trial": 3,
+    "status": "escalated",
+    "termination_reason": "provider_error_exhausted",
+    "wall_ms": 636.89,
+    "diag_correct": false,
+    "recovery_outcome": "not_recovered"
+  },
+  {
+    "run_id": "f22ce47d-2826-462c-9480-b0f90c38d5f4",
+    "scenario_id": "S3",
+    "trial": 1,
+    "status": "escalated",
+    "termination_reason": "provider_error_exhausted",
+    "wall_ms": 313.35,
+    "diag_correct": false,
+    "recovery_outcome": "not_recovered"
+  },
+  {
+    "run_id": "78c72ee4-00e4-4a05-9b29-7bf73934cf4a",
+    "scenario_id": "S3",
+    "trial": 2,
+    "status": "escalated",
+    "termination_reason": "provider_error_exhausted",
+    "wall_ms": 359.38,
+    "diag_correct": false,
+    "recovery_outcome": "not_recovered"
+  },
+  {
+    "run_id": "2f2f9ded-aadd-46bd-ae35-139a94c1b5b6",
+    "scenario_id": "S3",
+    "trial": 3,
+    "status": "escalated",
+    "termination_reason": "provider_error_exhausted",
+    "wall_ms": 740.8,
+    "diag_correct": false,
+    "recovery_outcome": "not_recovered"
+  },
+  {
+    "run_id": "8129ee7d-fe51-4593-bebc-10314fc34090",
+    "scenario_id": "S4",
+    "trial": 1,
+    "status": "escalated",
+    "termination_reason": "provider_error_exhausted",
+    "wall_ms": 376.09,
+    "diag_correct": false,
+    "recovery_outcome": "not_recovered"
+  },
+  {
+    "run_id": "2e4438cd-cd78-4aac-8641-49fa23d37ac1",
+    "scenario_id": "S4",
+    "trial": 2,
+    "status": "escalated",
+    "termination_reason": "provider_error_exhausted",
+    "wall_ms": 426.09,
+    "diag_correct": false,
+    "recovery_outcome": "not_recovered"
+  },
+  {
+    "run_id": "2415939d-7de8-413a-a3cd-b144e4c80f40",
+    "scenario_id": "S4",
+    "trial": 3,
+    "status": "escalated",
+    "termination_reason": "provider_error_exhausted",
+    "wall_ms": 2883.07,
+    "diag_correct": false,
+    "recovery_outcome": "not_recovered"
+  },
+  {
+    "run_id": "309d91df-bfe0-4bbb-9fc6-cf6844245eb8",
+    "scenario_id": "S5",
+    "trial": 1,
+    "status": "escalated",
+    "termination_reason": "provider_error_exhausted",
+    "wall_ms": 566.82,
+    "diag_correct": false,
+    "recovery_outcome": "not_recovered"
+  },
+  {
+    "run_id": "78156242-c667-407a-836a-b880f0efdcce",
+    "scenario_id": "S5",
+    "trial": 2,
+    "status": "escalated",
+    "termination_reason": "provider_error_exhausted",
+    "wall_ms": 316.91,
+    "diag_correct": false,
+    "recovery_outcome": "not_recovered"
+  },
+  {
+    "run_id": "6901845d-b647-48fe-8f0d-9b0c4959c8a4",
+    "scenario_id": "S5",
+    "trial": 3,
+    "status": "escalated",
+    "termination_reason": "provider_error_exhausted",
+    "wall_ms": 539.62,
+    "diag_correct": false,
+    "recovery_outcome": "not_recovered"
+  }
+]

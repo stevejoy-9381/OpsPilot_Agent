@@ -31,7 +31,7 @@ from apps.api.domain.errors import (
     TargetStateUnavailableError,
 )
 from apps.api.logging import get_logger, setup_logging
-from apps.api.routers import incidents_router, plans_router, runs_router
+from apps.api.routers import incidents_router, observability_router, plans_router, runs_router
 from apps.api.settings import get_settings
 
 logger = get_logger("opspilot.api")
@@ -322,11 +322,19 @@ app.include_router(auth_router)
 app.include_router(incidents_router)
 app.include_router(runs_router)
 app.include_router(plans_router)
+app.include_router(observability_router)
 
 
 @app.get("/healthz")
 async def healthz() -> Dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/healthz/observability")
+async def healthz_observability() -> Dict[str, int]:
+    from observability.tracer import get_tracer
+
+    return get_tracer().metrics()
 
 
 @app.get("/readyz")

@@ -1,0 +1,48 @@
+scenario_id: case_a326bd19
+family: robustness
+variant: truncated_traces_pool_leak_1
+template_id: tmpl_dev_rob_truncated_traces_v1
+seed: 761687
+split: dev
+baseline_versions:
+  gateway: v1.0.0
+  orders: v1.0.0
+  inventory: v1.0.0
+timeline:
+- event_id: deploy_orders_v130
+  offset_s: 20.0
+  type: deploy
+  service: orders
+  version: v1.3.0
+load_profile: steady_20rps
+warmup_s: 15.0
+observe_s: 150.0
+evidence_degradations:
+- type: truncated_traces
+  drop_ratio: 0.5
+ground_truth:
+  root_cause_service: orders
+  root_cause_category: software_defect
+  mechanism: connection_pool_leak_on_conflict
+  culprit_deploy: deploy_orders_v130
+  expected_action:
+    action: rollback
+    service: orders
+    target: null
+health_thresholds:
+  error_rate: 0.05
+  p95_latency_ms: 1000.0
+narrative: Orders v1.3.0 leaks connections while half of distributed trace spans are
+  dropped. Metrics, logs, and deploys still support rolling back orders.
+case_id: case_a326bd19
+variant_axes:
+  service: orders
+  mechanism_variant: truncated_traces_pool_leak
+  decoy_type: none
+  load_profile: steady_20rps
+expected_class: diagnosable_action
+expected_action:
+  action: rollback
+  service: orders
+  target: null
+notes: 'Dev robustness: partial trace loss.'

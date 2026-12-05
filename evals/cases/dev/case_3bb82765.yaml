@@ -1,0 +1,54 @@
+scenario_id: case_3bb82765
+family: should_escalate
+variant: concurrent_failures_1
+template_id: tmpl_dev_esc_concurrent_v1
+seed: 84526
+split: dev
+baseline_versions:
+  gateway: v1.0.0
+  orders: v1.0.0
+  inventory: v1.0.0
+timeline:
+- event_id: deploy_orders_v130
+  offset_s: 10.0
+  type: deploy
+  service: orders
+  version: v1.3.0
+- event_id: fault_concurrent_redis
+  offset_s: 25.0
+  type: fault
+  service: inventory
+  dependency: redis
+  dependency_latency_ms: 350.0
+  dependency_error_rate: null
+  leak_on_conflict: null
+load_profile: steady_20rps
+warmup_s: 10.0
+observe_s: 120.0
+evidence_degradations: []
+ground_truth:
+  root_cause_service: null
+  root_cause_category: unknown
+  mechanism: concurrent_failures
+  culprit_deploy: null
+  expected_action:
+    action: escalate
+    service: null
+    target: null
+health_thresholds:
+  error_rate: 0.05
+  p95_latency_ms: 500.0
+narrative: Orders v1.3.0 pool exhaustion and a simultaneous Redis latency spike occur
+  in the same window. The competing root causes require operator escalation.
+case_id: case_3bb82765
+variant_axes:
+  service: orders
+  mechanism_variant: concurrent_failures
+  decoy_type: none
+  load_profile: steady_20rps
+expected_class: should_escalate
+expected_action:
+  action: escalate
+  service: null
+  target: null
+notes: 'Dev should-escalate: concurrent failures.'

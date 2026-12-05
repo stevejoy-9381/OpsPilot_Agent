@@ -10,6 +10,7 @@ __all__ = [
     "ExecutionRepository",
     "HypothesisRepository",
     "RunRepository",
+    "VerificationRepository",
 ]
 
 _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
@@ -17,6 +18,10 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "ExecutionRepository": ("apps.api.repositories.execution_repository", "ExecutionRepository"),
     "HypothesisRepository": ("apps.api.repositories.hypothesis_repository", "HypothesisRepository"),
     "RunRepository": ("apps.api.repositories.run_repository", "RunRepository"),
+    "VerificationRepository": (
+        "apps.api.repositories.verification_repository",
+        "VerificationRepository",
+    ),
 }
 
 

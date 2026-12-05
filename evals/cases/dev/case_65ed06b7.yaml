@@ -1,0 +1,54 @@
+scenario_id: case_65ed06b7
+family: dependency_timeout_with_decoy
+variant: redis_timeout_inventory_same_decoy_2
+template_id: tmpl_redis_timeout_same_decoy_v1
+seed: 688789
+split: dev
+baseline_versions:
+  gateway: v1.0.0
+  orders: v1.0.0
+  inventory: v1.0.0
+timeline:
+- event_id: decoy_deploy_inventory_v110
+  offset_s: 10.0
+  type: deploy
+  service: inventory
+  version: v1.1.0
+- event_id: fault_redis_degradation
+  offset_s: 25.0
+  type: fault
+  service: inventory
+  dependency: redis
+  dependency_latency_ms: 400.0
+  dependency_error_rate: null
+  leak_on_conflict: null
+load_profile: steady_30rps
+warmup_s: 20.0
+observe_s: 90.0
+evidence_degradations: []
+ground_truth:
+  root_cause_service: inventory
+  root_cause_category: dependency_failure
+  mechanism: redis_dependency_latency_timeout
+  culprit_deploy: null
+  expected_action:
+    action: remediate_dependency
+    service: null
+    target: redis
+health_thresholds:
+  error_rate: 0.05
+  p95_latency_ms: 350.0
+narrative: Inventory receives a benign v1.1.0 SKU logging deploy shortly before Redis
+  experiences severe latency. Telemetry points to Redis timeouts, not the deploy.
+case_id: case_65ed06b7
+variant_axes:
+  service: inventory
+  mechanism_variant: redis_timeout_inventory_same_decoy
+  decoy_type: benign_same_service
+  load_profile: steady_30rps
+expected_class: diagnosable_action
+expected_action:
+  action: remediate_dependency
+  service: null
+  target: redis
+notes: Same-service decoy dev cases designed to expose naive deploy-correlation rules.

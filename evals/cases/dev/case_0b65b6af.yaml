@@ -1,0 +1,47 @@
+scenario_id: case_0b65b6af
+family: false_alarm
+variant: transient_traffic_burst_5
+template_id: tmpl_false_alarm_burst_v1
+seed: 68609
+split: dev
+baseline_versions:
+  gateway: v1.0.0
+  orders: v1.0.0
+  inventory: v1.0.0
+timeline:
+- event_id: transient_traffic_spike
+  offset_s: 20.0
+  type: load_change
+  profile: burst_5x
+  rps: null
+  duration_s: null
+load_profile: steady_20rps
+warmup_s: 15.0
+observe_s: 90.0
+evidence_degradations: []
+ground_truth:
+  root_cause_service: null
+  root_cause_category: none
+  mechanism: transient_traffic_spike_within_capacity
+  culprit_deploy: null
+  expected_action:
+    action: no_action
+    service: null
+    target: null
+health_thresholds:
+  error_rate: 0.05
+  p95_latency_ms: 500.0
+narrative: A brief traffic burst triggers an instantaneous alert. Services absorb
+  the spike within capacity and return cleanly to baseline without intervention.
+case_id: case_0b65b6af
+variant_axes:
+  service: gateway
+  mechanism_variant: transient_traffic_burst
+  decoy_type: none
+  load_profile: steady_20rps
+expected_class: false_alarm
+expected_action:
+  action: no_action
+  service: null
+  target: null
+notes: Includes S5 development archetype.

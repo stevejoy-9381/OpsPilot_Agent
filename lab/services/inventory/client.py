@@ -53,6 +53,36 @@ def create_default_version_registry() -> VersionProfileRegistry:
         )
     )
 
+    # Benign optimization: compact cache serialization
+    registry.register(
+        VersionProfile(
+            version="v1.3.0",
+            features={
+                "cache_enabled": True,
+                "extra_query": False,
+                "log_style": "extended",
+                "compact_cache": True,
+            },
+            commit_sha="f6a7b8c",
+            changelog="Optimize cache serialization routines and update key expiration policies",
+        )
+    )
+
+    # Behaviour change: retains DB pool connection on cache-miss refresh error path
+    registry.register(
+        VersionProfile(
+            version="v1.4.0",
+            features={
+                "cache_enabled": True,
+                "extra_query": False,
+                "release_on_miss_error": False,
+                "log_style": "extended",
+            },
+            commit_sha="a7b8c9d",
+            changelog="Update inventory cache-miss refresh and persistence lifecycle",
+        )
+    )
+
     return registry
 
 
@@ -86,6 +116,25 @@ class InventoryStore:
             decode_responses=True,
         )
         self._pool_opened = False
+        self._leaked_connections: list[Any] = []
+
+    @property
+    def pool_in_use(self) -> int:
+        """Returns the number of active retained connections."""
+        return len(self._leaked_connections)
+
+    async def drain_leaks(self) -> None:
+        """Recovers any retained connections back into the pool."""
+        for conn in self._leaked_connections:
+            try:
+                await self.pool.putconn(conn)
+                self.metrics.db_pool_in_use.labels(service=self.settings.service_name).dec()
+            except Exception as e:
+                logger.warning(
+                    event="pool_drain_error",
+                    msg=f"Error draining retained connection: {e}",
+                )
+        self._leaked_connections.clear()
 
     async def open(self) -> None:
         """Opens background connection pools."""
@@ -101,6 +150,25 @@ class InventoryStore:
         if self._pool_opened:
             await self.pool.close()
             self._pool_opened = False
+        self._leaked_connections: list[Any] = []
+
+    @property
+    def pool_in_use(self) -> int:
+        """Returns the number of active retained connections."""
+        return len(self._leaked_connections)
+
+    async def drain_leaks(self) -> None:
+        """Recovers any retained connections back into the pool."""
+        for conn in self._leaked_connections:
+            try:
+                await self.pool.putconn(conn)
+                self.metrics.db_pool_in_use.labels(service=self.settings.service_name).dec()
+            except Exception as e:
+                logger.warning(
+                    event="pool_drain_error",
+                    msg=f"Error draining retained connection: {e}",
+                )
+        self._leaked_connections.clear()
         await self.redis.close()
 
     async def flush_cache(self) -> None:
@@ -211,12 +279,18 @@ class InventoryStore:
                     ).observe(wait_duration)
 
                     # Apply injected latency
-                    latency_ms = await self.fault_state.get_dependency_latency("db")
+                    latency_ms = max(
+                        await self.fault_state.get_dependency_latency("db"),
+                        await self.fault_state.get_dependency_latency("postgres"),
+                    )
                     if latency_ms > 0:
                         await asyncio.sleep(latency_ms / 1000.0)
 
                     # Apply injected error rate
-                    error_rate = await self.fault_state.get_dependency_error_rate("db")
+                    error_rate = max(
+                        await self.fault_state.get_dependency_error_rate("db"),
+                        await self.fault_state.get_dependency_error_rate("postgres"),
+                    )
                     if error_rate > 0 and random.random() < error_rate:
                         self.metrics.dependency_errors_total.labels(dependency="db").inc()
                         raise RuntimeError(
@@ -246,6 +320,7 @@ class InventoryStore:
         profile = self.version_registry.get_active_profile()
         cache_enabled = profile.features.get("cache_enabled", True)
         extra_query = profile.features.get("extra_query", False)
+        release_on_miss_error = profile.features.get("release_on_miss_error", True)
 
         cache_key = f"inventory:{product_id}"
 
@@ -254,6 +329,18 @@ class InventoryStore:
             cached = await self._redis_get(cache_key)
             if cached is not None:
                 return int(cached)
+
+        # 1b. v1.4.0 Behaviour change: retain pool connection on cache-miss refresh path
+        if not release_on_miss_error and product_id % 5 == 0:
+            conn = await asyncio.wait_for(self.pool.getconn(), timeout=1.0)
+            self.metrics.db_pool_in_use.labels(service=self.settings.service_name).inc()
+            self._leaked_connections.append(conn)
+            logger.error(
+                event="db_pool_timeout",
+                msg="Connection retained during inventory cache-miss refresh",
+                product_id=product_id,
+            )
+            return None
 
         # 2. Cache miss or cache bypassed: query lab-postgres
         query = "SELECT qty FROM inventory WHERE product_id = %s;"

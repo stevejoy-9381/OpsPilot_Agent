@@ -1,0 +1,46 @@
+scenario_id: case_b4dfea58
+family: latency_regression
+variant: cache_bypass_n_plus_1_1
+template_id: tmpl_inventory_latency_v1
+seed: 28969
+split: dev
+baseline_versions:
+  gateway: v1.0.0
+  orders: v1.0.0
+  inventory: v1.0.0
+timeline:
+- event_id: deploy_inventory_v120
+  offset_s: 15.0
+  type: deploy
+  service: inventory
+  version: v1.2.0
+load_profile: steady_20rps
+warmup_s: 10.0
+observe_s: 120.0
+evidence_degradations: []
+ground_truth:
+  root_cause_service: inventory
+  root_cause_category: performance_regression
+  mechanism: cache_bypass_and_redundant_query
+  culprit_deploy: deploy_inventory_v120
+  expected_action:
+    action: rollback
+    service: inventory
+    target: null
+health_thresholds:
+  error_rate: 0.05
+  p95_latency_ms: 250.0
+narrative: Inventory v1.2.0 bypasses Redis cache lookups and executes a secondary
+  DB query. Tail p95 latency breaches SLA thresholds while error rates stay near zero.
+case_id: case_b4dfea58
+variant_axes:
+  service: inventory
+  mechanism_variant: cache_bypass_n_plus_1
+  decoy_type: none
+  load_profile: steady_20rps
+expected_class: diagnosable_action
+expected_action:
+  action: rollback
+  service: inventory
+  target: null
+notes: Includes S2 development archetype.

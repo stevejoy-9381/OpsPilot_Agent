@@ -46,6 +46,20 @@ def create_default_version_registry() -> VersionProfileRegistry:
         )
     )
 
+    # Benign instrumentation: adds auxiliary order metrics tagging
+    registry.register(
+        VersionProfile(
+            version="v1.2.0",
+            features={
+                "release_on_conflict": True,
+                "log_style": "extended",
+                "audit_tagging": True,
+            },
+            commit_sha="c4d6e8a",
+            changelog="Extend order audit instrumentation and structured event tagging",
+        )
+    )
+
     # Behaviour change: connection retained on stock conflict branch (F1 regression)
     registry.register(
         VersionProfile(
@@ -53,6 +67,34 @@ def create_default_version_registry() -> VersionProfileRegistry:
             features={"release_on_conflict": False, "log_style": "extended"},
             commit_sha="d5e6f7a",
             changelog="Update stock reservation and order processing pipeline",
+        )
+    )
+
+    # Behaviour change: connection retained on validation branch
+    registry.register(
+        VersionProfile(
+            version="v1.4.0",
+            features={
+                "release_on_conflict": True,
+                "release_on_validation_timeout": False,
+                "log_style": "extended",
+            },
+            commit_sha="e6f7a8b",
+            changelog="Add synchronous stock reservation validation step in order checkout",
+        )
+    )
+
+    # Behaviour change: synchronous order history consistency check adds latency
+    registry.register(
+        VersionProfile(
+            version="v1.5.0",
+            features={
+                "release_on_conflict": True,
+                "extra_audit_query_ms": 180.0,
+                "log_style": "extended",
+            },
+            commit_sha="f7a8b9c",
+            changelog="Enable synchronous order history consistency check before commit",
         )
     )
 
@@ -204,6 +246,10 @@ class OrdersStore:
         """Processes an order under pool bounds, inventory validation, and profile rules."""
         active_profile = self.version_registry.get_active_profile()
         release_on_conflict = active_profile.features.get("release_on_conflict", True)
+        release_on_validation_timeout = active_profile.features.get(
+            "release_on_validation_timeout", True
+        )
+        extra_audit_query_ms = float(active_profile.features.get("extra_audit_query_ms", 0.0))
         if await self.fault_state.should_leak_on_conflict():
             release_on_conflict = False
 
@@ -264,17 +310,35 @@ class OrdersStore:
                     detail="Insufficient inventory stock",
                 )
 
+            # Step 3b: Optional reservation validation step (v1.4.0)
+            if not release_on_validation_timeout and qty > 1:
+                self._leaked_connections.append(conn)
+                released = True
+                raise HTTPException(
+                    status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+                    detail="Stock reservation validation timed out",
+                )
+
             # Step 4: INSERT into orders using acquired connection under span db.insert
             with tracer.start_as_current_span("db.insert") as span:
                 span.set_attribute("db.system", "postgresql")
                 span.set_attribute("db.operation", "INSERT")
                 span.set_attribute("service.version", self.version_registry.active_version)
 
-                db_latency_ms = await self.fault_state.get_dependency_latency("db")
+                if extra_audit_query_ms > 0:
+                    await asyncio.sleep(extra_audit_query_ms / 1000.0)
+
+                db_latency_ms = max(
+                    await self.fault_state.get_dependency_latency("db"),
+                    await self.fault_state.get_dependency_latency("postgres"),
+                )
                 if db_latency_ms > 0:
                     await asyncio.sleep(db_latency_ms / 1000.0)
 
-                db_error_rate = await self.fault_state.get_dependency_error_rate("db")
+                db_error_rate = max(
+                    await self.fault_state.get_dependency_error_rate("db"),
+                    await self.fault_state.get_dependency_error_rate("postgres"),
+                )
                 if db_error_rate > 0 and random.random() < db_error_rate:
                     self.metrics.dependency_errors_total.labels(dependency="db").inc()
                     raise RuntimeError("Database connection reset during order insertion")

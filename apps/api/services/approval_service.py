@@ -58,6 +58,7 @@ from apps.api.models.tables import (
 from apps.api.routers.schemas import PlanDecisionResponse
 from apps.api.services.run_service import RunService
 from apps.api.settings import get_settings
+from observability.tracer import get_tracer
 from shared.plans import PlanStatus, compute_action_key, plan_hash
 from shared.targets import TargetStateError, TargetStateReader
 
@@ -225,6 +226,40 @@ class ApprovalService:
         idempotency_key: str,
     ) -> DecisionResult:
         """Atomically approves or rejects a proposed ActionPlan."""
+        with get_tracer().start_span(
+            "approval.decide",
+            kind="approval",
+            tenant_id=principal.tenant_id,
+        ) as span:
+            res = self._decide_inner(
+                principal=principal,
+                plan_id=plan_id,
+                decision=decision,
+                submitted_plan_hash=submitted_plan_hash,
+                reason=reason,
+                run_version=run_version,
+                idempotency_key=idempotency_key,
+            )
+            span.run_id = str(res.run_id)
+            span.execution_id = str(res.action_execution_id) if res.action_execution_id else None
+            span.set_attributes(
+                {
+                    "run_id": str(res.run_id),
+                    "execution_id": str(res.action_execution_id) if res.action_execution_id else None,
+                }
+            )
+            return res
+
+    def _decide_inner(
+        self,
+        principal: Principal,
+        plan_id: UUID,
+        decision: Literal["approve", "reject"],
+        submitted_plan_hash: str,
+        reason: str,
+        run_version: int,
+        idempotency_key: str,
+    ) -> DecisionResult:
         # 1. Service-layer principal & role enforcement (worker & viewer can never reach decide)
         if principal.is_service or principal.user_id is None:
             approval_metrics.record_refusal("forbidden")

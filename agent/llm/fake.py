@@ -74,7 +74,7 @@ class FakeLLMClient(LLMClient):
         if isinstance(resp, StructuredResult):
             # Enforce budget guard if present
             if self.budget_guard:
-                self.budget_guard.check_and_consume(resp.token_usage.total_tokens)
+                self.budget_guard.check_and_consume(resp.token_usage.total_tokens or 0)
             return resp
 
         # Handle simulated error dict
@@ -95,7 +95,7 @@ class FakeLLMClient(LLMClient):
         # Handle schema validation error simulation (e.g. invalid dict or raw string)
         usage = TokenUsage(input_tokens=50, output_tokens=30, total_tokens=80)
         if self.budget_guard:
-            self.budget_guard.check_and_consume(usage.total_tokens)
+            self.budget_guard.check_and_consume(usage.total_tokens or 0)
 
         latency_ms = (time.perf_counter() - start) * 1000.0
 
@@ -170,7 +170,7 @@ class FakeLLMClient(LLMClient):
 
         if isinstance(resp, ToolCallResult):
             if self.budget_guard:
-                self.budget_guard.check_and_consume(resp.token_usage.total_tokens)
+                self.budget_guard.check_and_consume(resp.token_usage.total_tokens or 0)
             return resp
 
         if isinstance(resp, dict) and "error" in resp:
@@ -189,7 +189,7 @@ class FakeLLMClient(LLMClient):
 
         usage = TokenUsage(input_tokens=60, output_tokens=40, total_tokens=100)
         if self.budget_guard:
-            self.budget_guard.check_and_consume(usage.total_tokens)
+            self.budget_guard.check_and_consume(usage.total_tokens or 0)
 
         latency_ms = (time.perf_counter() - start) * 1000.0
 

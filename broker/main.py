@@ -14,7 +14,7 @@ from uuid import UUID
 
 import httpx
 from sqlalchemy import create_engine, func, select, text, update
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session, load_only, sessionmaker
 
 from apps.api.domain.context import TenantContext
 from apps.api.domain.errors import LeaseLostError
@@ -36,6 +36,7 @@ from broker.target_client import (
     TargetActionResult,
     TargetClient,
 )
+from observability.tracer import get_tracer
 from shared.targets import TargetRegistry, TargetState, load_target_registry
 
 logger = get_logger("opspilot.broker")
@@ -167,21 +168,37 @@ class BrokerService:
         """Completes run -> verifying handoff if broker crashed after acknowledged/reconciled."""
         recovered = 0
         with self.session_factory() as session:
-            rows = session.execute(
-                select(ActionExecutionModel, ActionPlanModel, RunModel)
-                .join(ActionPlanModel, ActionExecutionModel.plan_id == ActionPlanModel.id)
-                .join(RunModel, ActionPlanModel.run_id == RunModel.id)
-                .where(
-                    ActionExecutionModel.status.in_(("acknowledged", "reconciled")),
-                    RunModel.status == "executing",
+            exec_rows = session.scalars(
+                select(ActionExecutionModel).where(
+                    ActionExecutionModel.status.in_(("acknowledged", "reconciled"))
                 )
             ).all()
-            for ex_row, plan_row, run_row in rows:
+            for ex_row in exec_rows:
                 ctx = TenantContext(tenant_id=ex_row.tenant_id, role="broker")
                 session.execute(
                     text("SELECT set_config('app.tenant_id', :tid, true)"),
                     {"tid": str(ex_row.tenant_id)},
                 )
+                plan_row = session.scalar(
+                    select(ActionPlanModel).where(ActionPlanModel.id == ex_row.plan_id)
+                )
+                if plan_row is None:
+                    continue
+                run_row = session.scalar(
+                    select(RunModel)
+                    .options(
+                        load_only(
+                            RunModel.id,
+                            RunModel.tenant_id,
+                            RunModel.status,
+                            RunModel.version,
+                            RunModel.last_error,
+                        )
+                    )
+                    .where(RunModel.id == plan_row.run_id, RunModel.status == "executing")
+                )
+                if run_row is None:
+                    continue
                 self.verification_port.handoff(
                     session=session, ctx=ctx, run=run_row, execution=ex_row, plan=plan_row
                 )
@@ -756,8 +773,32 @@ class BrokerService:
             execution_id = claimed.id
             lease_token = claimed.lease_token
             claimed_status = claimed.status
+            claimed_tenant_id = claimed.tenant_id
             assert lease_token is not None
             self._maybe_crash_point("b")
+
+        with get_tracer().start_span(
+            "broker.execute",
+            kind="broker",
+            tenant_id=claimed_tenant_id,
+            execution_id=execution_id,
+            attributes={"execution_id": str(execution_id)},
+        ) as broker_span:
+            return self._process_claimed_execution(
+                execution_id=execution_id,
+                lease_token=lease_token,
+                claimed_status=claimed_status,
+                broker_span=broker_span,
+            )
+
+    def _process_claimed_execution(
+        self,
+        *,
+        execution_id: UUID,
+        lease_token: UUID,
+        claimed_status: str,
+        broker_span: Any,
+    ) -> str | None:
 
         hb_done = threading.Event()
         hb_thread = self._start_heartbeat(execution_id, lease_token, hb_done)

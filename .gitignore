@@ -22,6 +22,9 @@ htmlcov/
 node_modules/
 dist/
 .vite/
+coverage/
+test-results/
+playwright-report/
 *.tsbuildinfo
 npm-debug.log*
 yarn-debug.log*
@@ -38,6 +41,12 @@ volumes/
 *.db
 blind_packets/
 scratch/
+.opspilot-sealed-vault/
+evals/cases/sealed/
+sealed_bundle*
+sealed_labels*
+*.gpg
+*.age
 
 # Editor / OS
 .idea/

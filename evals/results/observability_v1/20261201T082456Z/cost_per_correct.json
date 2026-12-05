@@ -1,0 +1,11 @@
+{
+  "batch_id": "obs_v1_20261201T082456Z",
+  "total_runs": 15,
+  "correctly_resolved_runs": 0,
+  "total_notional_usd": "0E-8",
+  "total_billed_usd": "0E-8",
+  "cost_per_correct_notional_usd": null,
+  "cost_per_correct_billed_usd": null,
+  "undefined": true,
+  "reason": "zero_correctly_resolved_runs"
+}

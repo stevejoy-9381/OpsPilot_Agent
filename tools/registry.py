@@ -16,6 +16,7 @@ from typing import Any, Callable, Coroutine, Type
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from observability.tracer import get_tracer
 from tools.common.errors import budget_exhausted, invalid_argument, source_unavailable
 from tools.common.evidence_store import EvidenceStore, get_default_evidence_store
 from tools.common.models import ToolContext, ToolResult, ToolSuccess
@@ -139,6 +140,43 @@ class ToolRegistry:
 
     async def dispatch(
         self,
+        name: str,
+        raw_args: dict[str, Any],
+        ctx: ToolContext,
+        store: EvidenceStore | None = None,
+        backend: Any = None,
+    ) -> ToolResult:
+        with get_tracer().start_span(
+            f"tool.{name}",
+            kind="tool",
+            run_id=ctx.run_id,
+            tenant_id=ctx.tenant_id,
+            attributes={"tool": name},
+        ) as span:
+            result = await self._dispatch_inner(
+                name=name,
+                raw_args=raw_args,
+                ctx=ctx,
+                store=store,
+                backend=backend,
+            )
+            dur_ms = round(span.duration_ms, 2)
+            span.set_attributes(
+                {
+                    "tool": name,
+                    "ok": result.ok,
+                    "error_code": result.error.code.value if not result.ok else None,
+                    "evidence_id": getattr(result, "evidence_id", None),
+                    "duration_ms": dur_ms,
+                }
+            )
+            if not result.ok:
+                span.set_error(result.error.code.value)
+            return result
+
+    async def _dispatch_inner(
+        self,
+        *,
         name: str,
         raw_args: dict[str, Any],
         ctx: ToolContext,

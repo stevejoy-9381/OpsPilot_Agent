@@ -44,6 +44,7 @@ from apps.api.models.tables import (
 )
 from apps.api.repositories.plan_repository import PlanRepository
 from apps.api.services.run_service import FencedRunService, RunService
+from observability.tracer import derive_trace_id, format_trace_id, get_tracer
 from tools.registry import ToolRegistry, registry
 
 logger = logging.getLogger("opspilot.agent.worker")
@@ -371,7 +372,14 @@ class WorkerService:
             pending_nodes = tuple(getattr(snap, "next", ()) or ())
             if "await_review" not in pending_nodes and "await_approval" not in pending_nodes:
                 return None
-        result = graph.invoke(Command(resume=decision_payload), config=config)
+        with get_tracer().start_span(
+            "node.resume",
+            kind="node",
+            run_id=run_id,
+            trace_id=format_trace_id(derive_trace_id(run_id)),
+            attributes={"node": "resume", "resumed": True},
+        ):
+            result = graph.invoke(Command(resume=decision_payload), config=config)
         worker_metrics.resumes_after_kill += 1
         return cast(InvestigationState, result)
 
@@ -529,40 +537,63 @@ class WorkerService:
             )
 
             # 4. Execute or resume from last checkpoint under wall-clock timeout
-            with ThreadPoolExecutor(max_workers=1) as executor:
-                if run_status == "investigating":
-                    # Reclaimed investigating run: resume from last checkpoint
-                    future = executor.submit(
-                        graph.invoke,
-                        None,
-                        {"configurable": {"thread_id": str(run_id)}, "recursion_limit": 50},
-                    )
-                else:
-                    future = executor.submit(
-                        run_investigation_graph,
-                        graph,
-                        initial_state,
-                    )
-                try:
-                    final_state = future.result(timeout=self.timeout_seconds)
-                except TimeoutError:
-                    logger.error(
-                        "Run %s timed out after %s seconds wall-clock limit",
-                        run_id,
-                        self.timeout_seconds,
-                    )
-                    timeout_error = {
-                        "code": "timeout_exceeded",
-                        "message": f"Run execution exceeded wall-clock timeout of {self.timeout_seconds}s",
-                    }
-                    fenced_run_service.record_error(
-                        ctx=tenant_ctx,
-                        run_id=run_id,
-                        error=timeout_error,
-                        actor="worker_timeout_watchdog",
-                        target_status="escalated",
-                    )
-                    return {
+            from opentelemetry import context as otel_context
+
+            is_resumed = run_status == "investigating"
+            run_attrs: dict[str, Any] = {"resumed": True} if is_resumed else {}
+            with get_tracer().start_span(
+                "run",
+                kind="run",
+                run_id=run_id,
+                tenant_id=tenant_id,
+                trace_id=format_trace_id(derive_trace_id(run_id)),
+                attributes=run_attrs,
+            ):
+                parent_otel_ctx = otel_context.get_current()
+
+                def _run_in_ctx(fn: Any, *args: Any, **kwargs: Any) -> Any:
+                    tok = otel_context.attach(parent_otel_ctx)
+                    try:
+                        return fn(*args, **kwargs)
+                    finally:
+                        otel_context.detach(tok)
+
+                with ThreadPoolExecutor(max_workers=1) as executor:
+                    if is_resumed:
+                        # Reclaimed investigating run: resume from last checkpoint
+                        future = executor.submit(
+                            _run_in_ctx,
+                            graph.invoke,
+                            None,
+                            {"configurable": {"thread_id": str(run_id)}, "recursion_limit": 50},
+                        )
+                    else:
+                        future = executor.submit(
+                            _run_in_ctx,
+                            run_investigation_graph,
+                            graph,
+                            initial_state,
+                        )
+                    try:
+                        final_state = future.result(timeout=self.timeout_seconds)
+                    except TimeoutError:
+                        logger.error(
+                            "Run %s timed out after %s seconds wall-clock limit",
+                            run_id,
+                            self.timeout_seconds,
+                        )
+                        timeout_error = {
+                            "code": "timeout_exceeded",
+                            "message": f"Run execution exceeded wall-clock timeout of {self.timeout_seconds}s",
+                        }
+                        fenced_run_service.record_error(
+                            ctx=tenant_ctx,
+                            run_id=run_id,
+                            error=timeout_error,
+                            actor="worker_timeout_watchdog",
+                            target_status="escalated",
+                        )
+                        return {
                         **initial_state,
                         "status": "escalated",
                         "termination_reason": "timeout_exceeded",

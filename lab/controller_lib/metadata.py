@@ -51,6 +51,52 @@ METADATA_REGISTRY: dict[tuple[str, str, str], VersionMetadata] = {
 +    }
 """,
     ),
+    ("orders", "v1.0.0", "v1.2.0"): VersionMetadata(
+        service="orders",
+        old_version="v1.0.0",
+        new_version="v1.2.0",
+        author="elena.dev@internal",
+        summary="Extend order audit instrumentation and structured event tagging",
+        changed_files=["lab/services/orders/client.py"],
+        config_changes={"audit_tagging": True},
+        diff_text="""--- a/lab/services/orders/client.py
++++ b/lab/services/orders/client.py
+@@ -312,4 +312,5 @@ async def create_order(self, product_id: int, qty: int) -> dict[str, Any]:
+-                logger.info(event="order_created", msg="Order placed")
++                logger.info(event="order_created", msg="Order placed", audit_tag="v2")
+""",
+    ),
+    ("orders", "v1.0.0", "v1.4.0"): VersionMetadata(
+        service="orders",
+        old_version="v1.0.0",
+        new_version="v1.4.0",
+        author="marcus.ops@internal",
+        summary="Add synchronous stock reservation validation step in order checkout",
+        changed_files=["lab/services/orders/client.py"],
+        config_changes={"reservation_validation": "synchronous"},
+        diff_text="""--- a/lab/services/orders/client.py
++++ b/lab/services/orders/client.py
+@@ -264,3 +264,8 @@ async def create_order(self, product_id: int, qty: int) -> dict[str, Any]:
++            if not release_on_validation_timeout and qty > 1:
++                self._retained_connections.append(conn)
++                raise HTTPException(status_code=504, detail="Stock reservation validation timed out")
+""",
+    ),
+    ("orders", "v1.0.0", "v1.5.0"): VersionMetadata(
+        service="orders",
+        old_version="v1.0.0",
+        new_version="v1.5.0",
+        author="elena.dev@internal",
+        summary="Enable synchronous order history consistency check before commit",
+        changed_files=["lab/services/orders/client.py"],
+        config_changes={"history_consistency_check": True},
+        diff_text="""--- a/lab/services/orders/client.py
++++ b/lab/services/orders/client.py
+@@ -270,2 +270,4 @@ async def create_order(self, product_id: int, qty: int) -> dict[str, Any]:
++                if extra_audit_query_ms > 0:
++                    await asyncio.sleep(extra_audit_query_ms / 1000.0)
+""",
+    ),
     ("orders", "v1.0.0", "v1.3.0"): VersionMetadata(
         service="orders",
         old_version="v1.0.0",
@@ -231,6 +277,52 @@ METADATA_REGISTRY: dict[tuple[str, str, str], VersionMetadata] = {
 +        # Attach correlation headers
 +        headers["X-Client-Trace"] = trace_id
          return response
+""",
+    ),
+    ("inventory", "v1.0.0", "v1.3.0"): VersionMetadata(
+        service="inventory",
+        old_version="v1.0.0",
+        new_version="v1.3.0",
+        author="devin.eng@internal",
+        summary="Optimize cache serialization routines and update key expiration policies",
+        changed_files=["lab/services/inventory/client.py"],
+        config_changes={"compact_cache": True},
+        diff_text="""--- a/lab/services/inventory/client.py
++++ b/lab/services/inventory/client.py
+@@ -250,2 +250,3 @@ async def get_stock(self, product_id: int) -> int | None:
++        # Compact cache key encoding
+         cache_key = f"inventory:{product_id}"
+""",
+    ),
+    ("inventory", "v1.0.0", "v1.4.0"): VersionMetadata(
+        service="inventory",
+        old_version="v1.0.0",
+        new_version="v1.4.0",
+        author="elena.dev@internal",
+        summary="Update inventory cache-miss refresh and persistence lifecycle",
+        changed_files=["lab/services/inventory/client.py"],
+        config_changes={"cache_miss_refresh": "retained"},
+        diff_text="""--- a/lab/services/inventory/client.py
++++ b/lab/services/inventory/client.py
+@@ -256,2 +256,6 @@ async def get_stock(self, product_id: int) -> int | None:
++        if not release_on_miss_error and product_id % 5 == 0:
++            conn = await self.pool.getconn()
++            return None
+""",
+    ),
+    ("gateway", "v1.0.0", "v1.2.0"): VersionMetadata(
+        service="gateway",
+        old_version="v1.0.0",
+        new_version="v1.2.0",
+        author="marcus.ops@internal",
+        summary="Add strict request signature and payload schema validation in gateway",
+        changed_files=["lab/services/gateway/client.py"],
+        config_changes={"header_validation": "strict"},
+        diff_text="""--- a/lab/services/gateway/client.py
++++ b/lab/services/gateway/client.py
+@@ -80,2 +80,4 @@ async def checkout(self, product_id: int, qty: int) -> dict[str, Any]:
++            if validation_delay_ms > 0:
++                await asyncio.sleep(validation_delay_ms / 1000.0)
 """,
     ),
 }

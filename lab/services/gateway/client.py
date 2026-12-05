@@ -43,6 +43,15 @@ def create_default_version_registry() -> VersionProfileRegistry:
         )
     )
 
+    registry.register(
+        VersionProfile(
+            version="v1.2.0",
+            features={"log_style": "extended", "header_validation_delay_ms": 220.0},
+            commit_sha="a3b4c5d",
+            changelog="Add strict request signature and payload schema validation in gateway",
+        )
+    )
+
     return registry
 
 
@@ -80,6 +89,14 @@ class GatewayClient:
             span.set_attribute("product.id", product_id)
             span.set_attribute("order.qty", qty)
             span.set_attribute("service.version", self.version_registry.active_version)
+
+            active_profile = self.version_registry.get_active_profile()
+            validation_delay_ms = float(
+                active_profile.features.get("header_validation_delay_ms", 0.0)
+            )
+            if validation_delay_ms > 0:
+                with tracer.start_as_current_span("gateway.validate_headers"):
+                    await asyncio.sleep(validation_delay_ms / 1000.0)
 
             # Apply injected latency if configured on orders dependency
             latency_ms = await self.fault_state.get_dependency_latency("orders")

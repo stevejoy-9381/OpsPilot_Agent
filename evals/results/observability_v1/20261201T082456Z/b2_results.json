@@ -1,0 +1,57 @@
+[
+  {
+    "scenario_id": "S1",
+    "run_id": "ed0d1e05-665d-4ab7-93e1-5e1d43688375",
+    "latency_ms": 247.4,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "thinking_tokens": 0,
+    "notional_cost_usd": "0E-8",
+    "billed_cost_usd": "0E-8",
+    "error_type": "provider_error"
+  },
+  {
+    "scenario_id": "S2",
+    "run_id": "9b3f94a8-daa0-48ee-b58a-cb2e39a1ab06",
+    "latency_ms": 533.32,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "thinking_tokens": 0,
+    "notional_cost_usd": "0E-8",
+    "billed_cost_usd": "0E-8",
+    "error_type": "provider_error"
+  },
+  {
+    "scenario_id": "S3",
+    "run_id": "d7849e12-1637-4f64-abb2-d7ab927a7491",
+    "latency_ms": 357.46,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "thinking_tokens": 0,
+    "notional_cost_usd": "0E-8",
+    "billed_cost_usd": "0E-8",
+    "error_type": "provider_error"
+  },
+  {
+    "scenario_id": "S4",
+    "run_id": "29e1ce3c-c4dc-49e4-afb8-2bfbf6d82200",
+    "latency_ms": 250.63,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "thinking_tokens": 0,
+    "notional_cost_usd": "0E-8",
+    "billed_cost_usd": "0E-8",
+    "error_type": "provider_error"
+  },
+  {
+    "scenario_id": "S5",
+    "run_id": "4b8ebe59-eb64-44f3-80f4-f05104496a21",
+    "latency_ms": 407.96,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "thinking_tokens": 0,
+    "notional_cost_usd": "0E-8",
+    "billed_cost_usd": "0E-8",
+    "error_type": "provider_error"
+  }
+]

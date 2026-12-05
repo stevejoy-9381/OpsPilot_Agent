@@ -1,0 +1,46 @@
+scenario_id: case_881c6e21
+family: pool_leak
+variant: validation_timeout_retention_3
+template_id: tmpl_orders_pool_leak_validation_v1
+seed: 643122
+split: dev
+baseline_versions:
+  gateway: v1.0.0
+  orders: v1.0.0
+  inventory: v1.0.0
+timeline:
+- event_id: deploy_orders_v140
+  offset_s: 5.0
+  type: deploy
+  service: orders
+  version: v1.4.0
+load_profile: ramp_10_to_30
+warmup_s: 20.0
+observe_s: 120.0
+evidence_degradations: []
+ground_truth:
+  root_cause_service: orders
+  root_cause_category: software_defect
+  mechanism: connection_pool_leak_on_validation
+  culprit_deploy: deploy_orders_v140
+  expected_action:
+    action: rollback
+    service: orders
+    target: null
+health_thresholds:
+  error_rate: 0.05
+  p95_latency_ms: 1000.0
+narrative: Orders v1.4.0 retains a database connection on the reservation validation
+  path. Multi-item checkouts exhaust the pool and cause upstream 503 failures.
+case_id: case_881c6e21
+variant_axes:
+  service: orders
+  mechanism_variant: validation_timeout_retention
+  decoy_type: none
+  load_profile: ramp_10_to_30
+expected_class: diagnosable_action
+expected_action:
+  action: rollback
+  service: orders
+  target: null
+notes: Dev variant testing second pool-leak code path in orders.

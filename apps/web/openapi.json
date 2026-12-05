@@ -1,0 +1,3152 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "OpsPilot API",
+    "description": "Incident-investigation agent API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Login",
+        "description": "Authenticates user with email and password, setting HttpOnly session cookie.",
+        "operationId": "login_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Logout",
+        "description": "Revokes the current session and clears cookies.",
+        "operationId": "logout_auth_logout_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Logout Auth Logout Post"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Get Me",
+        "description": "Returns the authenticated principal identity.",
+        "operationId": "get_me_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/review/approve": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Submit Approval",
+        "description": "Submits an action plan approval. Requires reviewer or admin role.",
+        "operationId": "submit_approval_auth_review_approve_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Submit Approval Auth Review Approve Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/incidents": {
+      "post": {
+        "tags": [
+          "incidents"
+        ],
+        "summary": "Create Incident",
+        "description": "Creates a new incident from a validated AlertEvent or seeded benchmark case reference.",
+        "operationId": "create_incident_incidents_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIncidentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runs": {
+      "post": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Create Run",
+        "description": "Initializes an investigation run in status 'queued'. Idempotency-Key header is required.",
+        "operationId": "create_run_runs_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "List Runs",
+        "description": "Lists runs for current tenant with status and incident filters, using cursor pagination.",
+        "operationId": "list_runs_runs_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional status filter",
+              "title": "Status"
+            },
+            "description": "Optional status filter"
+          },
+          {
+            "name": "incident_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional incident filter",
+              "title": "Incident Id"
+            },
+            "description": "Optional incident filter"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Page limit",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Page limit"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque cursor token for next page",
+              "title": "Cursor"
+            },
+            "description": "Opaque cursor token for next page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runs/{id}": {
+      "get": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Get Run",
+        "description": "Returns detailed investigation run state, evidence IDs, hypotheses, plan, diagnosis (outcome kind, reason, capped confidence, ledger summary, gate rejections count).",
+        "operationId": "get_run_runs__id__get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runs/{id}/evidence": {
+      "get": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "List Run Evidence",
+        "description": "Read-only view of all quarantined observations gathered for a run.",
+        "operationId": "list_run_evidence_runs__id__evidence_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EvidenceResponse"
+                  },
+                  "title": "Response List Run Evidence Runs  Id  Evidence Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runs/{id}/evidence/{evidence_id}": {
+      "get": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Get Run Evidence Item",
+        "description": "Read-only view of a specific quarantined observation.",
+        "operationId": "get_run_evidence_item_runs__id__evidence__evidence_id__get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "evidence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Evidence Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runs/{id}/cancel": {
+      "post": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Cancel Run",
+        "description": "Cancels an active run. Allowed only from non-terminal states per the transition table.",
+        "operationId": "cancel_run_runs__id__cancel_post",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runs/{id}/events": {
+      "get": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Get Run Events (Polling or SSE)",
+        "description": "Returns run events in plain JSON (polling) or Server-Sent Events stream (SSE when Accept: text/event-stream). Woken by Redis pub/sub with PostgreSQL as authoritative source of truth.",
+        "operationId": "get_run_events_runs__id__events_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "after_seq",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Resume sequence number",
+              "default": 0,
+              "title": "After Seq"
+            },
+            "description": "Resume sequence number"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "description": "Page limit for polling mode",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Page limit for polling mode"
+          },
+          {
+            "name": "heartbeat_seconds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 60.0,
+              "minimum": 0.01,
+              "description": "Heartbeat interval for SSE",
+              "default": 15.0,
+              "title": "Heartbeat Seconds"
+            },
+            "description": "Heartbeat interval for SSE"
+          },
+          {
+            "name": "max_duration_seconds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 3600.0,
+              "minimum": 0.01,
+              "description": "Maximum SSE connection duration",
+              "default": 300.0,
+              "title": "Max Duration Seconds"
+            },
+            "description": "Maximum SSE connection duration"
+          },
+          {
+            "name": "Last-Event-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Get Run Events Runs  Id  Events Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plans/{id}": {
+      "get": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Get Action Plan",
+        "description": "Read-only plan view for the review screen (display data only).",
+        "operationId": "get_plan_plans__id__get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plans/{id}/review": {
+      "get": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Get Plan Review Payload",
+        "description": "Returns structured facts, evidence links, policy checks, and labelled untrusted notes for the review UI.",
+        "operationId": "get_plan_review_plans__id__review_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanReviewResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plans/{id}/decision": {
+      "get": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Get Recorded Plan Decision",
+        "description": "Reads back the recorded approval/rejection decision for a plan (tenant-scoped).",
+        "operationId": "get_plan_decision_plans__id__decision_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDecisionReadResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plans/{id}/decisions": {
+      "post": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Submit Plan Decision",
+        "description": "Atomically approves or rejects a proposed recovery plan with If-Match and Idempotency-Key.",
+        "operationId": "submit_plan_decision_plans__id__decisions_post",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDecisionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Idempotency-Key header is required",
+                  "error": {
+                    "code": "bad_request",
+                    "message": "Idempotency-Key header is required",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated session",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Not authenticated",
+                  "error": {
+                    "code": "unauthorized",
+                    "message": "Not authenticated",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden role, service principal, CSRF failure, or Separation of Duties violation",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Reviewer or admin role is required",
+                  "error": {
+                    "code": "forbidden",
+                    "message": "Reviewer or admin role is required",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Plan not found or belongs to another tenant",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Plan not found",
+                  "error": {
+                    "code": "not_found",
+                    "message": "Plan not found",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Plan hash mismatch, concurrent modification, stale target, or already decided",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "plan_hash_mismatch": {
+                    "value": {
+                      "detail": "Submitted plan_hash does not match stored plan_hash",
+                      "error": {
+                        "code": "plan_hash_mismatch",
+                        "message": "Submitted plan_hash does not match stored plan_hash",
+                        "details": {}
+                      }
+                    }
+                  },
+                  "concurrent_modification": {
+                    "value": {
+                      "detail": "Concurrent modification",
+                      "error": {
+                        "code": "concurrent_modification",
+                        "message": "Expected version 3, found 4",
+                        "details": {
+                          "expected_version": 3,
+                          "actual_version": 4
+                        }
+                      }
+                    }
+                  },
+                  "stale_target": {
+                    "value": {
+                      "detail": "Target version changed before approval",
+                      "error": {
+                        "code": "stale_target",
+                        "message": "Target version changed from v1.1.0 to v1.2.0",
+                        "details": {
+                          "expected_version": "v1.1.0",
+                          "live_version": "v1.2.0"
+                        }
+                      }
+                    }
+                  },
+                  "already_decided": {
+                    "value": {
+                      "detail": "Plan has already been decided",
+                      "error": {
+                        "code": "already_decided",
+                        "message": "Plan has already been decided",
+                        "details": {}
+                      }
+                    }
+                  },
+                  "idempotency_conflict": {
+                    "value": {
+                      "detail": "Idempotency-Key already used with a different request body",
+                      "error": {
+                        "code": "idempotency_conflict",
+                        "message": "Idempotency-Key already used with a different request body",
+                        "details": {}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Plan approval window expired",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Action plan has expired",
+                  "error": {
+                    "code": "plan_expired",
+                    "message": "Action plan has expired",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Decision request payload too large",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Decision payload exceeds 8192 bytes",
+                  "error": {
+                    "code": "payload_too_large",
+                    "message": "Decision payload exceeds 8192 bytes",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error or forbidden identity field in query/header/body",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Request validation failed",
+                  "error": {
+                    "code": "validation_error",
+                    "message": "Request validation failed",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Missing or invalid If-Match header",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "If-Match header (run version) is required",
+                  "error": {
+                    "code": "precondition_required",
+                    "message": "If-Match header (run version) is required",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Per-reviewer rate limit exceeded",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Rate limit exceeded for plan decisions",
+                  "error": {
+                    "code": "rate_limited",
+                    "message": "Rate limit exceeded for plan decisions",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Target state unavailable or stale (fail-closed)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "TargetStateReader is unavailable",
+                  "error": {
+                    "code": "target_state_unavailable",
+                    "message": "TargetStateReader is unavailable",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/healthz": {
+      "get": {
+        "summary": "Healthz",
+        "operationId": "healthz_healthz_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Healthz Healthz Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "summary": "Readyz",
+        "operationId": "readyz_readyz_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Readyz Readyz Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AlertEvent": {
+        "properties": {
+          "alert_id": {
+            "type": "string",
+            "title": "Alert Id",
+            "description": "Deterministic identifier: sha256(rule_id + first_breach_time)[:12]"
+          },
+          "fired_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fired At",
+            "description": "UTC timestamp when sustained breach condition was reached"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service",
+            "description": "Target microservice where metric threshold was breached"
+          },
+          "rule_id": {
+            "type": "string",
+            "title": "Rule Id",
+            "description": "Identifier of the rule that fired"
+          },
+          "metric": {
+            "type": "string",
+            "title": "Metric",
+            "description": "Metric measurement identifier"
+          },
+          "threshold": {
+            "type": "number",
+            "title": "Threshold",
+            "description": "Configured boundary value"
+          },
+          "observed_value": {
+            "type": "number",
+            "title": "Observed Value",
+            "description": "Observed metric value at firing time"
+          },
+          "window_seconds": {
+            "type": "integer",
+            "title": "Window Seconds",
+            "description": "Sustained observation window duration required by rule"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "CRITICAL",
+              "WARNING"
+            ],
+            "title": "Severity",
+            "description": "Alert severity: CRITICAL or WARNING"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "firing",
+              "resolved"
+            ],
+            "title": "Status",
+            "description": "Current state of this breach episode: 'firing' or 'resolved'",
+            "default": "firing"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At",
+            "description": "UTC timestamp when metric returned within threshold bounds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "alert_id",
+          "fired_at",
+          "service",
+          "rule_id",
+          "metric",
+          "threshold",
+          "observed_value",
+          "window_seconds",
+          "severity"
+        ],
+        "title": "AlertEvent",
+        "description": "Evaluation output representing a fired or resolved threshold alert."
+      },
+      "ApprovalRequest": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Plan Id"
+          },
+          "decision": {
+            "type": "string",
+            "title": "Decision"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "decision"
+        ],
+        "title": "ApprovalRequest"
+      },
+      "CreateIncidentRequest": {
+        "properties": {
+          "alert": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlertEvent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Full serialized and validated AlertEvent payload"
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id",
+            "description": "Seeded benchmark case reference (e.g. S1, S2, S3, S4, S5)"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "Optional origin override ('alert' or 'seeded_case')"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service",
+            "description": "Optional microservice override if derived"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity",
+            "description": "Optional severity level ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL')"
+          },
+          "status_summary": {
+            "type": "string",
+            "title": "Status Summary",
+            "description": "Initial status summary",
+            "default": "open"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CreateIncidentRequest",
+        "description": "Payload to create an incident from a validated AlertEvent or seeded case reference."
+      },
+      "CreateRunRequest": {
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Incident Id",
+            "description": "ID of owning incident"
+          },
+          "max_calls": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Calls",
+            "description": "Optional maximum tool call limit (capped server-side by MAX_TOOL_CALLS)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "incident_id"
+        ],
+        "title": "CreateRunRequest",
+        "description": "Payload to initialize an investigation run on an existing incident."
+      },
+      "DiagnosisSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "root_cause_service": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Root Cause Service"
+          },
+          "root_cause_category": {
+            "type": "string",
+            "title": "Root Cause Category"
+          },
+          "mechanism": {
+            "type": "string",
+            "title": "Mechanism"
+          },
+          "culprit_deploy_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Culprit Deploy Id"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence Ids"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "outcome_kind": {
+            "type": "string",
+            "title": "Outcome Kind",
+            "description": "Resolved outcome kind: diagnosed, unknown, or escalate",
+            "default": "unknown"
+          },
+          "outcome_reason": {
+            "type": "string",
+            "title": "Outcome Reason",
+            "description": "Typed outcome reason code (e.g. concluded_by_model, false_alarm_no_action, gate_not_satisfied)",
+            "default": "concluded_by_model"
+          },
+          "model_confidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Confidence",
+            "description": "Model-proposed confidence label or value before deterministic capping"
+          },
+          "capped_confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capped Confidence",
+            "description": "Deterministic confidence cap applied by the contrary-evidence gate"
+          },
+          "ledger_summary": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ledger Summary",
+            "description": "Summary of hypotheses, statuses, and refuted rivals with refuting evidence"
+          },
+          "what_would_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "What Would Change",
+            "description": "Length-capped, quarantined display text describing what would change this conclusion"
+          },
+          "gate_rejection_count": {
+            "type": "integer",
+            "title": "Gate Rejection Count",
+            "description": "Number of contrary-evidence gate rejections emitted during the run",
+            "default": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "root_cause_category",
+          "mechanism",
+          "confidence",
+          "created_at"
+        ],
+        "title": "DiagnosisSummary",
+        "description": "Summary of an investigation diagnosis with deterministic outcome and confidence cap."
+      },
+      "EvidenceResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "evidence_id": {
+            "type": "string",
+            "title": "Evidence Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "captured_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Captured At"
+          },
+          "window_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window Start"
+          },
+          "window_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window End"
+          },
+          "args": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Args"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload"
+          },
+          "payload_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payload Ref"
+          },
+          "source_version": {
+            "type": "string",
+            "title": "Source Version"
+          },
+          "content_hash": {
+            "type": "string",
+            "title": "Content Hash"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "evidence_id",
+          "run_id",
+          "tenant_id",
+          "tool",
+          "source_id",
+          "captured_at",
+          "window_start",
+          "window_end",
+          "args",
+          "summary",
+          "payload",
+          "source_version",
+          "content_hash",
+          "created_at"
+        ],
+        "title": "EvidenceResponse",
+        "description": "Read-only view of a quarantined observation record."
+      },
+      "ExecutionAuditEntry": {
+        "properties": {
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "who": {
+            "type": "string",
+            "title": "Who"
+          },
+          "what": {
+            "type": "string",
+            "title": "What"
+          },
+          "evidence": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time",
+          "who",
+          "what"
+        ],
+        "title": "ExecutionAuditEntry",
+        "description": "Reviewer-visible audit trail entry for an execution."
+      },
+      "ExecutionSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "plan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Plan Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts",
+            "default": 0
+          },
+          "refusal_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refusal Code"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          },
+          "target_before_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Before Version"
+          },
+          "target_after_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target After Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "dispatched_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatched At"
+          },
+          "acknowledged_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged At"
+          },
+          "reconciled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reconciled At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "audit_trail": {
+            "items": {
+              "$ref": "#/components/schemas/ExecutionAuditEntry"
+            },
+            "type": "array",
+            "title": "Audit Trail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "plan_id",
+          "status",
+          "created_at"
+        ],
+        "title": "ExecutionSummary",
+        "description": "Broker execution summary exposed on GET /runs/{id}."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HypothesisSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "statement": {
+            "type": "string",
+            "title": "Statement"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "mechanism": {
+            "type": "string",
+            "title": "Mechanism"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "supporting_evidence_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supporting Evidence Ids"
+          },
+          "contrary_evidence_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Contrary Evidence Ids"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "statement",
+          "category",
+          "mechanism",
+          "status",
+          "confidence",
+          "created_at"
+        ],
+        "title": "HypothesisSummary",
+        "description": "Summary of an investigation hypothesis."
+      },
+      "IncidentResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "alert_id": {
+            "type": "string",
+            "title": "Alert Id"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "alert_payload": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Alert Payload"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At"
+          },
+          "status_summary": {
+            "type": "string",
+            "title": "Status Summary"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tenant_id",
+          "alert_id",
+          "source",
+          "service",
+          "severity",
+          "alert_payload",
+          "opened_at",
+          "status_summary",
+          "created_at"
+        ],
+        "title": "IncidentResponse",
+        "description": "Representation of an Incident aggregate."
+      },
+      "LoginRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "LoginRequest"
+      },
+      "LoginResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "csrf_token": {
+            "type": "string",
+            "title": "Csrf Token"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "csrf_token",
+          "user_id",
+          "tenant_id",
+          "role"
+        ],
+        "title": "LoginResponse"
+      },
+      "MeResponse": {
+        "properties": {
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "is_service": {
+            "type": "boolean",
+            "title": "Is Service"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "tenant_id",
+          "role",
+          "is_service"
+        ],
+        "title": "MeResponse"
+      },
+      "PlanDecisionReadResponse": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Plan Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "approval_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Approval Id"
+          },
+          "reviewer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Reviewer Id"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ],
+            "title": "Decision"
+          },
+          "submitted_plan_hash": {
+            "type": "string",
+            "title": "Submitted Plan Hash"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "plan_status": {
+            "type": "string",
+            "title": "Plan Status"
+          },
+          "run_status": {
+            "type": "string",
+            "title": "Run Status"
+          },
+          "run_version": {
+            "type": "integer",
+            "title": "Run Version"
+          },
+          "action_execution_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Execution Id"
+          },
+          "action_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Key"
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Decided At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "run_id",
+          "approval_id",
+          "reviewer_id",
+          "decision",
+          "submitted_plan_hash",
+          "reason",
+          "plan_status",
+          "run_status",
+          "run_version",
+          "decided_at"
+        ],
+        "title": "PlanDecisionReadResponse",
+        "description": "Read-only response model for GET /plans/{id}/decision."
+      },
+      "PlanDecisionRequest": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ],
+            "title": "Decision",
+            "description": "Review decision ('approve' or 'reject')"
+          },
+          "submitted_plan_hash": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 64,
+            "pattern": "^[0-9a-fA-F]{64}$",
+            "title": "Submitted Plan Hash",
+            "description": "Exact cryptographic SHA-256 hash of reviewed plan"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Reason",
+            "description": "Operator plain-text rationale (max 500 chars; optional for approve, required for reject)",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision",
+          "submitted_plan_hash"
+        ],
+        "title": "PlanDecisionRequest",
+        "description": "Request model for submitting an operator decision on a proposed recovery plan."
+      },
+      "PlanDecisionResponse": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Plan Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "approval_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Approval Id"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ],
+            "title": "Decision"
+          },
+          "plan_status": {
+            "type": "string",
+            "title": "Plan Status"
+          },
+          "run_status": {
+            "type": "string",
+            "title": "Run Status"
+          },
+          "run_version": {
+            "type": "integer",
+            "title": "Run Version"
+          },
+          "action_execution_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Execution Id"
+          },
+          "action_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Key"
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Decided At"
+          },
+          "idempotent_replay": {
+            "type": "boolean",
+            "title": "Idempotent Replay",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "run_id",
+          "approval_id",
+          "decision",
+          "plan_status",
+          "run_status",
+          "run_version",
+          "decided_at"
+        ],
+        "title": "PlanDecisionResponse",
+        "description": "Response model for POST /plans/{id}/decisions."
+      },
+      "PlanResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Version"
+          },
+          "rollback_to_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rollback To Version"
+          },
+          "rationale_evidence_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rationale Evidence Ids"
+          },
+          "rollback_route": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rollback Route"
+          },
+          "plan_hash": {
+            "type": "string",
+            "title": "Plan Hash"
+          },
+          "policy_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Version"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "run_id",
+          "tenant_id",
+          "action",
+          "plan_hash",
+          "status",
+          "notes",
+          "expires_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PlanResponse",
+        "description": "Read-only display data for an Action Plan."
+      },
+      "PlanReviewResponse": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Plan Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "current_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Version"
+          },
+          "target_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Version"
+          },
+          "rollback_route": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rollback Route"
+          },
+          "diagnosis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewDiagnosisSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewEvidenceItem"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "ledger_summary": {
+            "$ref": "#/components/schemas/ReviewLedgerSummary"
+          },
+          "policy_results": {
+            "$ref": "#/components/schemas/ReviewPolicyResults"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "plan_hash": {
+            "type": "string",
+            "title": "Plan Hash"
+          },
+          "model_note": {
+            "$ref": "#/components/schemas/UntrustedTextField"
+          },
+          "what_would_change": {
+            "$ref": "#/components/schemas/UntrustedTextField"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "run_id",
+          "tenant_id",
+          "status",
+          "action",
+          "expires_at",
+          "plan_hash"
+        ],
+        "title": "PlanReviewResponse",
+        "description": "Fact-driven review screen payload for GET /plans/{id}/review."
+      },
+      "ReviewDiagnosisSummary": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "mechanism": {
+            "type": "string",
+            "title": "Mechanism"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service"
+          },
+          "culprit_deploy_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Culprit Deploy Id"
+          },
+          "capped_confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capped Confidence"
+          },
+          "model_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Label"
+          },
+          "outcome_kind": {
+            "type": "string",
+            "title": "Outcome Kind"
+          },
+          "outcome_reason": {
+            "type": "string",
+            "title": "Outcome Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "mechanism",
+          "outcome_kind",
+          "outcome_reason"
+        ],
+        "title": "ReviewDiagnosisSummary",
+        "description": "Structured diagnosis facts for the review screen."
+      },
+      "ReviewEvidenceItem": {
+        "properties": {
+          "evidence_id": {
+            "type": "string",
+            "title": "Evidence Id"
+          },
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "window_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window Start"
+          },
+          "window_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window End"
+          },
+          "numeric_summary": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Numeric Summary"
+          },
+          "evidence_url": {
+            "type": "string",
+            "title": "Evidence Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "evidence_id",
+          "tool",
+          "source",
+          "window_start",
+          "window_end",
+          "evidence_url"
+        ],
+        "title": "ReviewEvidenceItem",
+        "description": "Structured evidence fact row (no raw logs or diff text)."
+      },
+      "ReviewLedgerRival": {
+        "properties": {
+          "hypothesis_id": {
+            "type": "string",
+            "title": "Hypothesis Id"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "mechanism": {
+            "type": "string",
+            "title": "Mechanism"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "refuting_evidence_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Refuting Evidence Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hypothesis_id",
+          "category",
+          "mechanism",
+          "status"
+        ],
+        "title": "ReviewLedgerRival",
+        "description": "Structured rival hypothesis considered and refuting evidence."
+      },
+      "ReviewLedgerSummary": {
+        "properties": {
+          "leading_hypothesis_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leading Hypothesis Id"
+          },
+          "rivals_considered": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewLedgerRival"
+            },
+            "type": "array",
+            "title": "Rivals Considered"
+          }
+        },
+        "type": "object",
+        "title": "ReviewLedgerSummary",
+        "description": "Structured hypothesis ledger summary for the review screen."
+      },
+      "ReviewPolicyCheck": {
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "title": "Rule Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "inputs": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Inputs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule_id",
+          "code",
+          "passed"
+        ],
+        "title": "ReviewPolicyCheck",
+        "description": "Single deterministic policy check record (P1-P10)."
+      },
+      "ReviewPolicyResults": {
+        "properties": {
+          "policy_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Version"
+          },
+          "checks_passed": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewPolicyCheck"
+            },
+            "type": "array",
+            "title": "Checks Passed"
+          }
+        },
+        "type": "object",
+        "title": "ReviewPolicyResults",
+        "description": "Policy version and deterministic checks passed (P1-P10)."
+      },
+      "RunDetailResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "incident_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Incident Id"
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "remaining_calls": {
+            "type": "integer",
+            "title": "Remaining Calls"
+          },
+          "max_calls": {
+            "type": "integer",
+            "title": "Max Calls"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence Ids"
+          },
+          "hypotheses": {
+            "items": {
+              "$ref": "#/components/schemas/HypothesisSummary"
+            },
+            "type": "array",
+            "title": "Hypotheses"
+          },
+          "proposed_plan_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed Plan Id"
+          },
+          "diagnosis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DiagnosisSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ledger_summary": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ledger Summary",
+            "description": "Hypothesis ledger summary including refuted rivals and refuting evidence"
+          },
+          "gate_rejection_count": {
+            "type": "integer",
+            "title": "Gate Rejection Count",
+            "description": "Number of contrary-evidence gate rejections during the run",
+            "default": 0
+          },
+          "execution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExecutionSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "execution_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Status"
+          },
+          "execution_attempts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Attempts"
+          },
+          "execution_refusal_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Refusal Code"
+          },
+          "target_before_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Before Version"
+          },
+          "target_after_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target After Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tenant_id",
+          "incident_id",
+          "status",
+          "version",
+          "remaining_calls",
+          "max_calls",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "RunDetailResponse",
+        "description": "Detailed representation of an investigation run including all linked aggregates."
+      },
+      "RunListItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "incident_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Incident Id"
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "remaining_calls": {
+            "type": "integer",
+            "title": "Remaining Calls"
+          },
+          "max_calls": {
+            "type": "integer",
+            "title": "Max Calls"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tenant_id",
+          "incident_id",
+          "status",
+          "version",
+          "remaining_calls",
+          "max_calls",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "RunListItem",
+        "description": "Item representation for cursor-paginated run listings."
+      },
+      "RunListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RunListItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "RunListResponse",
+        "description": "Paginated collection of runs."
+      },
+      "UntrustedTextField": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "const": "untrusted model text",
+            "title": "Label",
+            "default": "untrusted model text"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "UntrustedTextField",
+        "description": "Explicitly labelled untrusted model-generated text field (capped and redacted)."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

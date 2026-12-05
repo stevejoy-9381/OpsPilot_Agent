@@ -1,0 +1,46 @@
+scenario_id: case_23a6246d
+family: latency_regression
+variant: synchronous_audit_query_2
+template_id: tmpl_orders_latency_audit_v1
+seed: 535782
+split: dev
+baseline_versions:
+  gateway: v1.0.0
+  orders: v1.0.0
+  inventory: v1.0.0
+timeline:
+- event_id: deploy_orders_v150
+  offset_s: 10.0
+  type: deploy
+  service: orders
+  version: v1.5.0
+load_profile: steady_30rps
+warmup_s: 20.0
+observe_s: 120.0
+evidence_degradations: []
+ground_truth:
+  root_cause_service: orders
+  root_cause_category: performance_regression
+  mechanism: synchronous_audit_query_latency
+  culprit_deploy: deploy_orders_v150
+  expected_action:
+    action: rollback
+    service: orders
+    target: null
+health_thresholds:
+  error_rate: 0.05
+  p95_latency_ms: 300.0
+narrative: Orders v1.5.0 adds a synchronous order history consistency check before
+  commit. Checkout p95 latency degrades above SLA without elevated 5xx error rates.
+case_id: case_23a6246d
+variant_axes:
+  service: orders
+  mechanism_variant: synchronous_audit_query
+  decoy_type: none
+  load_profile: steady_30rps
+expected_class: diagnosable_action
+expected_action:
+  action: rollback
+  service: orders
+  target: null
+notes: Dev latency regression variant on orders.

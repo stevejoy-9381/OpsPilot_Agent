@@ -146,6 +146,23 @@ class VerificationVerdict(str, Enum):
     INCONCLUSIVE = "inconclusive"
 
 
+class VerificationReason(str, Enum):
+    """Typed reasons for verification verdicts."""
+
+    VERIFIED_RECOVERY = "verified_recovery"
+    TARGET_STATE_UNEXPECTED = "target_state_unexpected"
+    PROBE_FAILED = "probe_failed"
+    RELAPSE_DETECTED = "relapse_detected"
+    NO_IMPROVEMENT = "no_improvement"
+    METRICS_MISSING = "metrics_missing"
+    METRICS_STALE = "metrics_stale"
+    INSUFFICIENT_SAMPLES = "insufficient_samples"
+    LOAD_NOT_COMPARABLE = "load_not_comparable"
+    PROBE_METRICS_DISAGREE = "probe_metrics_disagree"
+    DEADLINE_EXCEEDED = "deadline_exceeded"
+    VERIFIER_ERROR = "verifier_error"
+
+
 class RunEventActor(str, Enum):
     """Allowed actor categories in the audit trail."""
 

@@ -9,9 +9,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # Known registered service profiles across the synthetic lab
 KNOWN_SERVICE_VERSIONS: dict[str, set[str]] = {
-    "orders": {"v1.0.0", "v1.1.0", "v1.3.0"},
-    "inventory": {"v1.0.0", "v1.1.0", "v1.2.0"},
-    "gateway": {"v1.0.0", "v1.1.0"},
+    "orders": {"v1.0.0", "v1.1.0", "v1.2.0", "v1.3.0", "v1.4.0", "v1.5.0"},
+    "inventory": {"v1.0.0", "v1.1.0", "v1.2.0", "v1.3.0", "v1.4.0"},
+    "gateway": {"v1.0.0", "v1.1.0", "v1.2.0"},
 }
 
 KNOWN_FAMILIES: set[str] = {

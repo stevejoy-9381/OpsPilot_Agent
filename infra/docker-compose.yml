@@ -7,6 +7,8 @@ name: opspilot
 # See infra/README.md for the trust-boundary rationale.
 networks:
   core:
+  db:
+    internal: true
   evidence:
     internal: true
   lab:
@@ -32,6 +34,7 @@ services:
       - postgres_data:/var/lib/postgresql
     networks:
       - core
+      - db
       - broker
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -76,6 +79,35 @@ services:
     networks:
       - core
       - evidence
+
+  verifier:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.verifier
+    restart: unless-stopped
+    profiles:
+      - core
+      - verifier
+    mem_limit: 256m
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command: ["python", "-m", "verifier.main"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://opspilot_verifier:${OPSPILOT_VERIFIER_PASSWORD:-opspilot_verifier_dev_pw}@postgres:5432/${POSTGRES_DB:-opspilot}
+      LAB_DATABASE_URL: postgresql://evidence_ro:evidence-ro-local-pw@lab-postgres:5432/lab
+      PROMETHEUS_URL: http://prometheus:9090
+      GATEWAY_BASE_URL: http://gateway:8000
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    networks:
+      - db
+      - evidence
+      - lab
 
 # Deliberate: no service in this file mounts the host Docker control socket.
 volumes:

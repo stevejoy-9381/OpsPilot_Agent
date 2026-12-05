@@ -12,6 +12,7 @@ from typing import Any
 from sqlalchemy import (
     ARRAY,
     BigInteger,
+    Boolean,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
@@ -133,6 +134,10 @@ class RunModel(Base):
         PG_UUID(as_uuid=True), ForeignKey("app.incidents.id", ondelete="CASCADE"), nullable=False
     )
     case_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    eval_batch_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    trial_index: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    pinned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     idempotency_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="queued")
     resolution: Mapped[str | None] = mapped_column(String(64), nullable=True)
@@ -561,4 +566,81 @@ class DiagnosisModel(Base):
     )
 
     run: Mapped[RunModel] = relationship("RunModel", back_populates="diagnosis")
+
+
+class VerificationResultModel(Base):
+    __tablename__ = "verification_results"
+    __table_args__ = {"schema": "app"}
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("app.runs.id", ondelete="RESTRICT"), nullable=False
+    )
+    execution_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("app.action_executions.id", ondelete="RESTRICT"),
+        unique=True,
+        nullable=False,
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("app.tenants.id", ondelete="RESTRICT"), nullable=False
+    )
+    verdict: Mapped[str] = mapped_column(String(32), nullable=False)
+    reason: Mapped[str] = mapped_column(String(64), nullable=False)
+    verifier_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    pre_window_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    pre_window_end: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    post_window_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    post_window_end: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    pre_metrics: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    post_metrics: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    target_state_check: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    probe_result: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    intervals_healthy: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    intervals_required: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
+    load_comparability: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    baseline_limits: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    window_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=30)
+    lease_owner: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    lease_token: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
+    lease_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.clock_timestamp(), nullable=False
+    )
+
+
+class VerificationSampleModel(Base):
+    __tablename__ = "verification_samples"
+    __table_args__ = (
+        UniqueConstraint("execution_id", "seq", name="uq_verification_samples_exec_seq"),
+        {"schema": "app"},
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    execution_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("app.action_executions.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("app.runs.id", ondelete="RESTRICT"), nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("app.tenants.id", ondelete="RESTRICT"), nullable=False
+    )
+    seq: Mapped[int] = mapped_column(Integer, nullable=False)
+    interval_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    interval_end: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    metrics: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    healthy: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    request_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    probe: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.clock_timestamp(), nullable=False
+    )
 
