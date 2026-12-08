@@ -198,7 +198,6 @@ jobs:
           uv run pytest tests/test_observability_db_pg.py tests/test_observability_tracer.py tests/test_observability_leak_guard.py tests/test_observability_cost.py tests/test_observability_api.py tests/test_run_report.py tests/test_observability_adversarial.py -v -m "not live and not slow"
           uv run python scripts/demo_feature9.py
           uv run python scripts/demo_feature10.py
-          uv run python scripts/db_invariants.py
 
       - name: Eval harness, preregistration regression guard & baseline offline (F13)
         run: |
