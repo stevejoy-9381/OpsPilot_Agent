@@ -13,6 +13,7 @@ Requirements tested:
 
 from __future__ import annotations
 
+import os
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -32,7 +33,12 @@ from apps.api.auth.tokens import generate_session_token, hash_session_token
 from apps.api.main import app
 from apps.api.models.tables import SessionModel, TenantModel, UserModel
 
-DB_URL = "postgresql+psycopg://opspilot@127.0.0.1:54333/opspilot"
+DB_URL = os.environ.get(
+    "DATABASE_URL",
+    os.environ.get("TEST_DB_URL", "postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot"),
+)
+if DB_URL.startswith("postgresql://"):
+    DB_URL = "postgresql+psycopg://" + DB_URL[len("postgresql://") :]
 
 
 @pytest.fixture(scope="module")

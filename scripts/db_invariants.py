@@ -46,6 +46,27 @@ def check_invariants() -> int:
     with psycopg.connect(db_url, row_factory=dict_row) as conn:
         with conn.cursor() as cur:
             # ---------------------------------------------------------------
+            # Vacuous-pass guard: ensure DB actually has data to inspect
+            # ---------------------------------------------------------------
+            cur.execute("SELECT count(*) AS cnt FROM app.runs")
+            runs_cnt = int(cur.fetchone()["cnt"])
+            cur.execute("SELECT count(*) AS cnt FROM app.action_plans")
+            plans_cnt = int(cur.fetchone()["cnt"])
+            cur.execute("SELECT count(*) AS cnt FROM app.action_executions")
+            execs_cnt = int(cur.fetchone()["cnt"])
+            print(
+                f"[INSPECTED COUNTS] runs={runs_cnt}, action_plans={plans_cnt}, "
+                f"action_executions={execs_cnt}"
+            )
+            if runs_cnt == 0 or plans_cnt == 0 or execs_cnt == 0:
+                print(
+                    "  FAILED (VACUOUS-PASS GUARD): Expected > 0 rows in app.runs, "
+                    "app.action_plans, and app.action_executions."
+                )
+                return 1
+            print()
+
+            # ---------------------------------------------------------------
             # Check 1: Runs without events
             # ---------------------------------------------------------------
             print("[CHECK 1] Runs without events (every run must record >= 1 event)")

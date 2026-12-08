@@ -1,3 +1,4 @@
+import os
 import uuid
 
 import psycopg
@@ -6,7 +7,11 @@ import pytest
 from apps.api.models.hashing import compute_plan_hash
 from tools.common.evidence_store import compute_content_hash
 
-DB_URL = "postgresql://opspilot@127.0.0.1:54333/opspilot"
+DB_URL = (
+    os.environ.get("TEST_DB_URL")
+    or os.environ.get("DATABASE_URL")
+    or "postgresql://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot"
+).replace("postgresql+psycopg://", "postgresql://")
 
 
 @pytest.fixture(scope="module")

@@ -21,6 +21,7 @@ from sqlalchemy.orm import sessionmaker
 from apps.api.models.tables import RunModel, VerificationResultModel, VerificationSampleModel
 from apps.api.repositories.verification_repository import VerificationRepository
 from shared.plans import compute_action_key, plan_hash
+from tests.pg_isolation import isolated_module_urls
 from verifier.criteria import load_default_health_limits
 from verifier.evaluator import (
     IntervalAssessment,
@@ -52,6 +53,33 @@ PG_URL = os.environ.get(
 if PG_URL.startswith("postgresql://"):
     PG_URL = "postgresql+psycopg://" + PG_URL[len("postgresql://") :]
 PSYCOPG_URL = PG_URL.replace("postgresql+psycopg://", "postgresql://")
+
+
+def _pg_available() -> bool:
+    try:
+        eng = create_engine(PG_URL, connect_args={"connect_timeout": 2})
+        with eng.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        eng.dispose()
+        return True
+    except Exception:
+        return False
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _isolated_module_db():
+    if not _pg_available():
+        yield
+        return
+    global PG_URL, PSYCOPG_URL
+    orig_pg, orig_psy = PG_URL, PSYCOPG_URL
+    gen = isolated_module_urls(orig_pg, prefix="opspilot_vadv")
+    PG_URL, PSYCOPG_URL = next(gen)
+    try:
+        yield
+    finally:
+        PG_URL, PSYCOPG_URL = orig_pg, orig_psy
+        next(gen, None)
 
 
 def _pg_available() -> bool:

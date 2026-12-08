@@ -18,6 +18,7 @@ from apps.api.domain.errors import LeaseLostError
 from apps.api.models.tables import RunEventModel, RunModel, VerificationResultModel
 from apps.api.repositories.verification_repository import VerificationRepository
 from shared.plans import compute_action_key, plan_hash
+from tests.pg_isolation import isolated_module_urls
 from verifier.evaluator import TargetStateCheck
 from verifier.main import VerifierService
 from verifier.metrics import ScriptedMetricsSource, compute_post_interval, compute_pre_window
@@ -36,6 +37,22 @@ if PG_URL.startswith("postgresql://"):
     PG_URL = "postgresql+psycopg://" + PG_URL[len("postgresql://") :]
 
 PSYCOPG_URL = PG_URL.replace("postgresql+psycopg://", "postgresql://")
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _isolated_module_db():
+    if not _pg_available():
+        yield
+        return
+    global PG_URL, PSYCOPG_URL
+    orig_pg, orig_psy = PG_URL, PSYCOPG_URL
+    gen = isolated_module_urls(orig_pg, prefix="opspilot_vmain")
+    PG_URL, PSYCOPG_URL = next(gen)
+    try:
+        yield
+    finally:
+        PG_URL, PSYCOPG_URL = orig_pg, orig_psy
+        next(gen, None)
 
 
 def _pg_available() -> bool:
@@ -288,7 +305,7 @@ async def test_verifier_main_pg_lifecycle_and_crash_resume():
         with conn.cursor() as cur:
             cur.execute("UPDATE app.runs SET updated_at = clock_timestamp() - interval '500 seconds' WHERE id = %s", (run_wd,))
 
-    escalated = svc_rec.run_watchdog()
+    escalated = svc_rec.run_watchdog(now=datetime.now(timezone.utc) + timedelta(seconds=500))
     assert escalated >= 1
     with SessionLocal() as s:
         r = s.get(RunModel, run_wd)

@@ -16,6 +16,7 @@ Covers:
 from __future__ import annotations
 
 import json
+import os
 import re
 import threading
 import uuid
@@ -44,7 +45,12 @@ from apps.api.models.tables import (
 from apps.api.repositories.run_repository import RunRepository
 from apps.api.services.run_service import RunService
 
-DB_URL = "postgresql+psycopg://opspilot@127.0.0.1:54333/opspilot"
+DB_URL = os.environ.get(
+    "DATABASE_URL",
+    os.environ.get("TEST_DB_URL", "postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot"),
+)
+if DB_URL.startswith("postgresql://"):
+    DB_URL = "postgresql+psycopg://" + DB_URL[len("postgresql://") :]
 
 
 @pytest.fixture(scope="module")

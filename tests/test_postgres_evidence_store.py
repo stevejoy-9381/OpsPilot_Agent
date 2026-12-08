@@ -13,6 +13,7 @@ Requirements tested:
 
 from __future__ import annotations
 
+import os
 import uuid
 from datetime import datetime, timezone
 from typing import Any
@@ -32,8 +33,13 @@ from tools.common.postgres_evidence_store import (
     verify_run_evidence,
 )
 
-DB_URL = "postgresql+psycopg://opspilot@127.0.0.1:54333/opspilot"
-RAW_PG_URL = "postgresql://opspilot@127.0.0.1:54333/opspilot"
+DB_URL = os.environ.get(
+    "DATABASE_URL",
+    os.environ.get("TEST_DB_URL", "postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot"),
+)
+if DB_URL.startswith("postgresql://"):
+    DB_URL = "postgresql+psycopg://" + DB_URL[len("postgresql://") :]
+RAW_PG_URL = DB_URL.replace("postgresql+psycopg://", "postgresql://")
 
 
 @pytest.fixture(scope="module")

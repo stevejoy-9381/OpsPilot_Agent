@@ -65,10 +65,8 @@ jobs:
           POSTGRES_USER: opspilot
           POSTGRES_PASSWORD: opspilot_dev_password
           POSTGRES_DB: opspilot
-          POSTGRES_HOST_AUTH_METHOD: trust
         ports:
           - 5432:5432
-          - 54333:5432
         options: >-
           --health-cmd pg_isready
           --health-interval 5s
@@ -111,10 +109,19 @@ jobs:
           uv run alembic downgrade 0001_baseline
           uv run alembic upgrade head
 
-      - name: Backbone, RLS, evidence store & DB invariants
+      - name: Backbone lifecycle + load driver & DB invariants (populated DB)
         run: |
-          uv run pytest tests/backbone/test_lifecycle.py tests/test_db_invariants.py tests/test_run_events.py tests/test_postgres_evidence_store.py tests/test_tools_adversarial.py -v -m "not slow"
+          uv run pytest tests/backbone/test_lifecycle.py -k "test_full_lifecycle_driver or test_load_200_concurrent_runs" -v
           uv run python scripts/db_invariants.py
+
+      - name: Negative-path, RLS, evidence store & tool adversarial suites (throwaway DB)
+        run: |
+          uv run python -c "from tests.pg_isolation import create_isolated_db; import os; sa, psy = create_isolated_db(os.environ['TEST_DB_URL'], prefix='opspilot_neg'); open('/tmp/neg_db_url.txt', 'w').write(sa + '\n' + psy)"
+          NEG_SA=$(head -n1 /tmp/neg_db_url.txt)
+          NEG_PSY=$(tail -n1 /tmp/neg_db_url.txt)
+          DATABASE_URL="$NEG_SA" TEST_DB_URL="$NEG_PSY" uv run pytest tests/backbone/test_lifecycle.py -k "not test_full_lifecycle_driver and not test_load_200_concurrent_runs" -v
+          DATABASE_URL="$NEG_SA" TEST_DB_URL="$NEG_PSY" uv run pytest tests/test_db_invariants.py tests/test_run_events.py tests/test_postgres_evidence_store.py tests/test_tools_adversarial.py -v -m "not slow"
+          uv run python -c "from tests.pg_isolation import drop_isolated_db; import os; drop_isolated_db(os.environ['TEST_DB_URL'], open('/tmp/neg_db_url.txt').read().splitlines()[1])"
 
       - name: Agent, Hypothesis, Proposal & Approval suites (F5-F8)
         run: |
@@ -140,10 +147,8 @@ jobs:
           POSTGRES_USER: opspilot
           POSTGRES_PASSWORD: opspilot_dev_password
           POSTGRES_DB: opspilot
-          POSTGRES_HOST_AUTH_METHOD: trust
         ports:
           - 5432:5432
-          - 54333:5432
         options: >-
           --health-cmd pg_isready
           --health-interval 5s

@@ -14,6 +14,7 @@ Covers:
 
 from __future__ import annotations
 
+import os
 import uuid
 from datetime import datetime, timezone
 from typing import Any
@@ -46,7 +47,12 @@ from apps.api.models.tables import (
 )
 from tools.common.evidence_store import compute_content_hash
 
-DB_URL = "postgresql+psycopg://opspilot@127.0.0.1:54333/opspilot"
+DB_URL = os.environ.get(
+    "DATABASE_URL",
+    os.environ.get("TEST_DB_URL", "postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot"),
+)
+if DB_URL.startswith("postgresql://"):
+    DB_URL = "postgresql+psycopg://" + DB_URL[len("postgresql://") :]
 
 
 @pytest.fixture(scope="module")
