@@ -303,7 +303,14 @@ async def test_verifier_main_pg_lifecycle_and_crash_resume():
     with psycopg.connect(PSYCOPG_URL, autocommit=True) as conn:
         _, run_wd, _, _ = _seed_verifying(conn, dispatched_at=disp, completed_at=comp)
         with conn.cursor() as cur:
-            cur.execute("UPDATE app.runs SET updated_at = clock_timestamp() - interval '500 seconds' WHERE id = %s", (run_wd,))
+            cur.execute("ALTER TABLE app.runs DISABLE TRIGGER USER")
+            try:
+                cur.execute(
+                    "UPDATE app.runs SET updated_at = clock_timestamp() - interval '500 seconds' WHERE id = %s",
+                    (run_wd,),
+                )
+            finally:
+                cur.execute("ALTER TABLE app.runs ENABLE TRIGGER USER")
 
     escalated = svc_rec.run_watchdog()
     assert escalated >= 1
