@@ -456,6 +456,32 @@ def test_full_lifecycle_driver(session_factory, test_setup):
     # Step 6: verifying -> completed (Terminal Pass)
     # -----------------------------------------------------------------------
     with session_factory() as session:
+        from apps.api.models.tables import VerificationResultModel
+
+        now_vr = datetime.datetime.now(datetime.timezone.utc)
+        session.add(
+            VerificationResultModel(
+                run_id=run_id,
+                execution_id=execution_id,
+                tenant_id=tenant_id,
+                verdict="recovered",
+                reason="verified_recovery",
+                verifier_version="v1:backbone-driver",
+                pre_window_start=now_vr - datetime.timedelta(seconds=30),
+                pre_window_end=now_vr,
+                post_window_start=now_vr,
+                post_window_end=now_vr + datetime.timedelta(seconds=30),
+                pre_metrics={},
+                post_metrics={},
+                target_state_check={"ok": True},
+                probe_result={"ok": True},
+                intervals_healthy=2,
+                intervals_required=2,
+                load_comparability={},
+            )
+        )
+        session.flush()
+
         repo = RunRepository(session)
         service = RunService(session, repo)
 

@@ -454,6 +454,7 @@ async def test_adv_10_and_13_pg_forged_rls_and_30x_crash_loop():
             conn.rollback()
 
             # Case 10c: Cross-tenant RLS blocks reading or writing for another tenant
+            cur.execute("SET LOCAL ROLE opspilot_api")
             cur.execute("SELECT set_config('app.tenant_id', %s, false)", (str(t2),))
             cur.execute("SELECT count(*) FROM app.runs WHERE id = %s", (r1,))
             assert cur.fetchone()[0] == 0
@@ -461,7 +462,7 @@ async def test_adv_10_and_13_pg_forged_rls_and_30x_crash_loop():
 
     # Case 13: 30x crash loop mid-window
     eng = create_engine(PG_URL, future=True)
-    SessionLocal = sessionmaker(bind=eng, future=True)
+    SessionLocal = sessionmaker(bind=eng, future=True, expire_on_commit=False)
     settings = VerifierSettings(settle_seconds=0, interval_seconds=15, required_consecutive=2, deadline_seconds=30)
     src = ScriptedMetricsSource()
     pre_s, pre_e = disp - timedelta(seconds=30), disp

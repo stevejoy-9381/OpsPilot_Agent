@@ -179,7 +179,7 @@ def _register_pre_and_intervals(
 async def test_verifier_main_pg_lifecycle_and_crash_resume():
     """Tests clean recovery, relapse, deadline_exceeded, kill-resume, zombie fencing, watchdog."""
     eng = create_engine(PG_URL, future=True)
-    SessionLocal = sessionmaker(bind=eng, future=True)
+    SessionLocal = sessionmaker(bind=eng, future=True, expire_on_commit=False)
     settings = VerifierSettings(settle_seconds=0, interval_seconds=15, required_consecutive=2, deadline_seconds=30)
     now = datetime.now(timezone.utc)
     disp = now - timedelta(seconds=45)
