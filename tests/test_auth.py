@@ -113,6 +113,10 @@ def seed_users(db_session):
 
 def test_login_wrong_password_generic_error(client, seed_users):
     """Wrong password returns 401 with generic error message, redacting internal reason."""
+    from apps.api.auth.rate_limiter import login_rate_limiter
+
+    login_rate_limiter.reset(f"login:testclient:{seed_users['viewer']['email'].lower()}")
+    login_rate_limiter.reset("login:testclient:nobody@example.com")
     resp = client.post(
         "/auth/login",
         json={"email": seed_users["viewer"]["email"], "password": "WrongPassword!"},

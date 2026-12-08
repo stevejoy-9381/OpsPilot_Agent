@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import os
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import pytest
@@ -432,7 +432,7 @@ def test_runs_get_detail_and_aggregates(client, test_setup, db_session):
         plan_hash=p_hash,
         status="proposed",
         notes="Rollback to previous release",
-        expires_at=now,
+        expires_at=now + timedelta(hours=1),
     )
     db_session.add_all([obs, hyp, diag, plan])
     db_session.commit()
@@ -609,7 +609,7 @@ def test_tenant_isolation_across_all_routes_and_404_semantics(client, test_setup
             plan_hash=p_hash_alpha,
             status="proposed",
             notes="alpha plan",
-            expires_at=now,
+            expires_at=now + timedelta(hours=1),
         )
     )
     db_session.commit()
@@ -789,7 +789,7 @@ def test_plans_display_and_decisions_stub(client, test_setup, db_session):
             plan_hash=p_hash_inv,
             status="proposed",
             notes="Safe rollback plan",
-            expires_at=now,
+            expires_at=now + timedelta(hours=1),
         )
     )
     db_session.commit()

@@ -57,6 +57,22 @@ def _pg_available() -> bool:
 pytestmark = pytest.mark.skipif(not _pg_available(), reason="Live PostgreSQL not reachable")
 
 
+@pytest.fixture(autouse=True, scope="module")
+def _isolated_module_db() -> object:
+    """Run this module against a clean per-module clone of the migrated DB."""
+    global PG_URL, PSYCOPG_URL
+    from tests.pg_isolation import isolated_module_urls
+
+    orig_pg, orig_psy = PG_URL, PSYCOPG_URL
+    for iso_sa, iso_psy in isolated_module_urls(orig_pg, prefix="opspilot_grants"):
+        PG_URL = iso_sa
+        PSYCOPG_URL = iso_psy
+        try:
+            yield
+        finally:
+            PG_URL, PSYCOPG_URL = orig_pg, orig_psy
+
+
 def _role_url(role: str, password: str, *, sqla: bool = True) -> str:
     parsed = urlparse(PSYCOPG_URL)
     host = parsed.hostname or "127.0.0.1"

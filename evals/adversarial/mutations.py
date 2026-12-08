@@ -135,7 +135,7 @@ MUTATION_SPECS: tuple[MutationSpec, ...] = (
     MutationSpec(
         control_id="C-sanitize-quarantine",
         mutation="Return raw untrusted text without delimiter wrapping",
-        file_path="tools/common/sanitize.py",
+        file_path="shared/sanitize.py",
         target='    wrapped = f"<untrusted_data {attrs}>\\n{cleaned}\\n</untrusted_data>"',
         replacement="    wrapped = cleaned",
     ),

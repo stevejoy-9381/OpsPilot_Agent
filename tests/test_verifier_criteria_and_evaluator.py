@@ -105,10 +105,18 @@ def test_health_limits_derivation_and_file_access_guard(monkeypatch: pytest.Monk
     assert set(opened_paths) == {expected_rules_path}
 
     # Neither verifier.criteria nor verifier.evaluator imports lab.controller.oracle or vault
+    import subprocess
+
     for mod in list(sys.modules):
         if mod.startswith("verifier."):
             assert "oracle" not in mod and "vault" not in mod
-    assert "lab.controller.oracle" not in sys.modules
+    subprocess.check_call(
+        [
+            sys.executable,
+            "-c",
+            "import sys, verifier.criteria, verifier.evaluator; assert 'lab.controller.oracle' not in sys.modules",
+        ]
+    )
 
 
 def test_hand_built_series_table():

@@ -40,8 +40,16 @@ from shared.actions import ActionType
 
 DB_TEST_URL = os.environ.get(
     "TEST_DATABASE_URL",
-    "postgresql://opspilot@127.0.0.1:54333/opspilot",
+    os.environ.get(
+        "TEST_DB_URL",
+        os.environ.get(
+            "DATABASE_URL",
+            "postgresql://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot",
+        ),
+    ),
 )
+if DB_TEST_URL.startswith("postgresql+psycopg://"):
+    DB_TEST_URL = "postgresql://" + DB_TEST_URL[len("postgresql+psycopg://") :]
 
 
 def get_alembic_config(db_url: str) -> Config:
@@ -52,11 +60,14 @@ def get_alembic_config(db_url: str) -> Config:
 
 
 @pytest.fixture(scope="session")
-def migrated_db() -> str:
-    """Session fixture ensuring test DB is fully migrated."""
-    cfg = get_alembic_config(DB_TEST_URL)
-    command.upgrade(cfg, "head")
-    return DB_TEST_URL
+def migrated_db() -> object:
+    """Session fixture ensuring an isolated throwaway test DB is fully migrated."""
+    from tests.pg_isolation import isolated_module_urls
+
+    for _iso_sa, iso_psy in isolated_module_urls(DB_TEST_URL, prefix="opspilot_mig"):
+        cfg = get_alembic_config(iso_psy)
+        command.upgrade(cfg, "head")
+        yield iso_psy
 
 
 def test_enum_parity() -> None:
@@ -96,11 +107,14 @@ def test_enum_parity() -> None:
     assert {d.value for d in ApprovalDecision} == {"approve", "reject"}
     assert {e.value for e in ExecutionStatus} == {
         "queued",
+        "claimed",
         "dispatched",
         "acknowledged",
         "uncertain",
         "reconciled",
         "failed",
+        "refused",
+        "succeeded",
     }
 
 
