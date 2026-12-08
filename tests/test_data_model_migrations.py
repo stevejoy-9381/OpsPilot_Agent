@@ -234,15 +234,15 @@ def test_unique_action_key_constraint(migrated_db: str) -> None:
             )
             cur.execute(
                 """
-                INSERT INTO app.action_plans (id, run_id, tenant_id, action, service, plan_hash, expires_at)
-                VALUES (%s, %s, %s, 'rollback_service', 'orders', %s, clock_timestamp() + interval '1 hour');
+                INSERT INTO app.action_plans (id, run_id, tenant_id, action, service, plan_hash, status, expires_at)
+                VALUES (%s, %s, %s, 'rollback_service', 'orders', %s, 'superseded', clock_timestamp() + interval '1 hour');
                 """,
                 (plan_id1, run_id, tenant_id, hash1),
             )
             cur.execute(
                 """
-                INSERT INTO app.action_plans (id, run_id, tenant_id, action, service, plan_hash, expires_at)
-                VALUES (%s, %s, %s, 'rollback_service', 'orders', %s, clock_timestamp() + interval '1 hour');
+                INSERT INTO app.action_plans (id, run_id, tenant_id, action, service, plan_hash, status, expires_at)
+                VALUES (%s, %s, %s, 'rollback_service', 'orders', %s, 'approved', clock_timestamp() + interval '1 hour');
                 """,
                 (plan_id2, run_id, tenant_id, hash1),
             )
