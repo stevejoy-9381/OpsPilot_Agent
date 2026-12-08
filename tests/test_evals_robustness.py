@@ -17,7 +17,7 @@ from evals.robustness import (
     validate_robustness_catalog,
 )
 from scripts.export_evidence import export_evidence
-from tools.common.models import ToolContext, ToolError, ToolSuccess
+from tools.common.models import ToolContext, ToolSuccess
 from tools.read.backends.snapshot import SnapshotBackend
 from tools.read.logs import search_logs
 

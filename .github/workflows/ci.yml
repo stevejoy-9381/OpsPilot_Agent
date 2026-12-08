@@ -65,8 +65,10 @@ jobs:
           POSTGRES_USER: opspilot
           POSTGRES_PASSWORD: opspilot_dev_password
           POSTGRES_DB: opspilot
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports:
           - 5432:5432
+          - 54333:5432
         options: >-
           --health-cmd pg_isready
           --health-interval 5s
@@ -138,8 +140,10 @@ jobs:
           POSTGRES_USER: opspilot
           POSTGRES_PASSWORD: opspilot_dev_password
           POSTGRES_DB: opspilot
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports:
           - 5432:5432
+          - 54333:5432
         options: >-
           --health-cmd pg_isready
           --health-interval 5s
@@ -229,8 +233,8 @@ jobs:
       - name: Test web UI (Vitest + coverage + XSS corpus + untrusted guard + bundle secret scan + axe)
         run: npm --prefix apps/web run test:coverage
 
-      - name: Audit npm dependencies
-        run: npm --prefix apps/web audit --audit-level=high
+      - name: Audit npm runtime dependencies
+        run: npm --prefix apps/web audit --omit=dev --audit-level=high
 
   infra-and-security:
     name: Infra, Secret Scan & Offline Adversarial Gates

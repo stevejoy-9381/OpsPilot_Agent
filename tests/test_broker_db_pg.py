@@ -136,6 +136,7 @@ def test_execution_transitions_table_all_legal_and_illegal():
         ("claimed", "refused"),
         ("claimed", "failed"),
         ("dispatched", "acknowledged"),
+        ("dispatched", "failed"),
         ("dispatched", "refused"),
         ("dispatched", "uncertain"),
         ("acknowledged", "succeeded"),

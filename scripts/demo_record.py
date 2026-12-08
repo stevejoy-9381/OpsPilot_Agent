@@ -47,8 +47,17 @@ from tests.test_v2_loop_deterministic import (  # noqa: E402
 from tools.read.target_state import SnapshotTargetReader  # noqa: E402
 from tools.registry import _CALL_CACHE  # noqa: E402
 from verifier.criteria import load_default_health_limits  # noqa: E402
-from verifier.evaluator import TargetStateCheck, WindowMetrics, evaluate_interval, evaluate_window  # noqa: E402
-from verifier.metrics import ScriptedMetricsSource, compute_post_interval, compute_pre_window  # noqa: E402
+from verifier.evaluator import (  # noqa: E402
+    TargetStateCheck,
+    WindowMetrics,
+    evaluate_interval,
+    evaluate_window,
+)
+from verifier.metrics import (  # noqa: E402
+    ScriptedMetricsSource,
+    compute_post_interval,
+    compute_pre_window,
+)
 from verifier.probe import FakeProbe, ProbeResult  # noqa: E402
 from verifier.target_state import ScriptedTargetStateSource  # noqa: E402
 

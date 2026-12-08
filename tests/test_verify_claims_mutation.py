@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.verify_claims import REPO_ROOT, main as verify_claims_main
+from scripts.verify_claims import REPO_ROOT
+from scripts.verify_claims import main as verify_claims_main
 
 
 def test_verify_claims_fails_on_mutated_number(tmp_path: Path) -> None:

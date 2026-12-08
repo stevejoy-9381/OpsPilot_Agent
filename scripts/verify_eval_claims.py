@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TABLES_JSON = REPO_ROOT / "evals" / "results" / "final_report" / "eval_report_tables.json"

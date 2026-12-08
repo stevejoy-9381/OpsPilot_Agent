@@ -7,13 +7,13 @@ from pathlib import Path
 
 import pytest
 
+import scripts.freeze_preregistration as fp
 from evals.grade import load_labels
 from evals.grading.aggregate import aggregate_items
 from evals.grading.gate import evaluate_gate
 from evals.grading.grader import grade_item
 from evals.grading.models import BatchReport
 from evals.grading.render import render_json
-import scripts.freeze_preregistration as fp
 from scripts.freeze_preregistration import (
     DirtyTreeError,
     build_preregistration_payload,

@@ -16,7 +16,7 @@ from observability.attributes import (
     sanitize_attributes,
     sanitize_text,
 )
-from tools.common.sanitize import redact
+from shared.sanitize import redact
 
 StorePromptsMode = Literal["none", "redacted", "hash_only"]
 ExportPromptsMode = Literal["never", "hash_only"]

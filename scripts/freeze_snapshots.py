@@ -13,13 +13,11 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import hashlib
 import json
 import math
 import os
 import re
 import shutil
-import sys
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -707,7 +705,6 @@ async def freeze_single_case(
     leak_ok, leak_issues = _run_leakage_scan(snapshot_dir)
     size_bytes = _dir_size_bytes(snapshot_dir)
     size_ok = size_bytes <= int(max_snapshot_mb * 1024 * 1024)
-    alert_ok = alert is not None and alert.service in {"gateway", "orders", "inventory"}
 
     suspect_reasons: list[str] = list(validity_reasons)
     if not leak_ok:

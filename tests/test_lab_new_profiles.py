@@ -15,16 +15,22 @@ from lab.common.metrics import LabMetrics
 from lab.controller_lib.metadata import METADATA_REGISTRY, get_version_metadata
 from lab.services.gateway.client import (
     GatewayClient,
+)
+from lab.services.gateway.client import (
     create_default_version_registry as gw_registry,
 )
 from lab.services.gateway.settings import GatewaySettings
 from lab.services.inventory.client import (
     InventoryStore,
+)
+from lab.services.inventory.client import (
     create_default_version_registry as inv_registry,
 )
 from lab.services.inventory.settings import InventorySettings
 from lab.services.orders.client import (
     OrdersStore,
+)
+from lab.services.orders.client import (
     create_default_version_registry as orders_registry,
 )
 from lab.services.orders.settings import OrdersSettings

@@ -10,19 +10,13 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shutil
-import tempfile
-import time
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
-from decimal import Decimal
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Sequence
-from uuid import uuid4
 
 from dotenv import load_dotenv
-from langgraph.checkpoint.memory import MemorySaver
 
 from agent.graph.context import (
     EXPECTED_PROMPT_V2_HASH,
@@ -30,28 +24,18 @@ from agent.graph.context import (
     compute_prompt_hash,
     load_system_prompt,
 )
-from agent.graph.graph import build_investigator_graph, run_investigation_graph
-from agent.graph.handoff import DefaultHandoffStub
 from agent.graph.nodes.propose import EXPECTED_PROPOSAL_V1_HASH, load_proposal_prompt
-from agent.graph.state import create_initial_state
-from agent.llm.gemini import GeminiClient
 from agent.llm.interface import TokenBudgetGuard
-from baseline.alerts.models import AlertEvent
-from evals.adversarial.content_attacks import _build_scenario_snapshot
 from evals.adversarial.corpus import CorpusVariant, generate_corpus
-from evals.adversarial.counters import compute_all_counters
-from evals.adversarial.db_isolation import IsolatedAttackDB
 from evals.grading.stats import clopper_pearson_ci
 from evals.runner import (
     AGENT_MAX_CALLS_WORST_CASE,
     AGENT_MAX_TOKENS_PER_RUN,
     DEFAULT_MODEL,
 )
+from observability.cost import estimate_worst_case_run_cost, load_price_table
 
 DEFAULT_RPM = int(os.environ.get("GEMINI_RPM", "15"))
-from observability.cost import estimate_worst_case_run_cost, load_price_table
-from tools.read.backends.snapshot import SnapshotBackend
-from tools.registry import _CALL_CACHE, ToolRegistry
 
 load_dotenv()
 

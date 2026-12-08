@@ -14,7 +14,7 @@ import math
 from pathlib import Path
 from typing import Any
 
-from evals.cases.schema import Case, load_cases_dir
+from evals.cases.schema import load_cases_dir
 from evals.manifest import REPO_ROOT
 
 DEFAULT_DEV_CASES = REPO_ROOT / "evals" / "cases" / "dev"

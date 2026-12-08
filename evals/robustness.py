@@ -7,9 +7,9 @@ in Codespaces with Docker Compose and kept on a separate denominator).
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 import shutil
 import subprocess
+from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
 from evals.grading.models import GradedItem
@@ -249,7 +249,6 @@ def build_robustness_report(
     Snapshot results and live results keep separate denominators and are never
     merged into a single combined total.
     """
-    spec_by_id = {spec.case_id: spec for spec in catalog}
     graded_by_id = {item.case_id: item for item in graded_items}
 
     snapshot_rows: list[dict[str, Any]] = []

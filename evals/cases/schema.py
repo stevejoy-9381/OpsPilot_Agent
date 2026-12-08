@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
 import yaml  # type: ignore[import-untyped]
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -13,10 +13,7 @@ from lab.scenarios.models import (
     KNOWN_SERVICE_VERSIONS,
     DeployEvent,
     ExpectedAction,
-    GroundTruth,
-    HealthThresholds,
     Scenario,
-    TimelineEvent,
 )
 
 ExpectedClass = Literal["diagnosable_action", "false_alarm", "should_escalate"]

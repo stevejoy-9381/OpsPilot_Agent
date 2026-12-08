@@ -18,7 +18,6 @@ import sys
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from types import SimpleNamespace
 from uuid import uuid4
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -47,8 +46,17 @@ from tests.test_v2_loop_deterministic import (  # noqa: E402
 from tools.read.target_state import SnapshotTargetReader  # noqa: E402
 from tools.registry import _CALL_CACHE  # noqa: E402
 from verifier.criteria import load_default_health_limits  # noqa: E402
-from verifier.evaluator import TargetStateCheck, WindowMetrics, evaluate_interval, evaluate_window  # noqa: E402
-from verifier.metrics import ScriptedMetricsSource, compute_post_interval, compute_pre_window  # noqa: E402
+from verifier.evaluator import (  # noqa: E402
+    TargetStateCheck,
+    WindowMetrics,
+    evaluate_interval,
+    evaluate_window,
+)
+from verifier.metrics import (  # noqa: E402
+    ScriptedMetricsSource,
+    compute_post_interval,
+    compute_pre_window,
+)
 from verifier.probe import FakeProbe, ProbeResult  # noqa: E402
 from verifier.target_state import ScriptedTargetStateSource  # noqa: E402
 
@@ -165,7 +173,7 @@ async def _run() -> int:
         plan_persister=lambda _ctx, p, _sup: persisted_plans.append(p),
         db_clock_fn=lambda: datetime.now(timezone.utc),
     )
-    final_state = run_investigation_graph(graph=compiled_graph if False else graph, initial_state=state)
+    final_state = run_investigation_graph(graph=graph, initial_state=state)
     assert persisted_plans, "Expected persisted ActionPlan from S1 offline demo"
     plan = persisted_plans[-1]
     computed_hash = plan_hash(plan)
@@ -182,7 +190,7 @@ async def _run() -> int:
     print("\n[3/5] Approving ActionPlan as synthetic reviewer...")
     action_key = compute_action_key(plan.plan_id, computed_hash)
     print(f"  Reviewer      : {reviewer_email}")
-    print(f"  Decision      : approve (submitted_plan_hash == plan_hash)")
+    print("  Decision      : approve (submitted_plan_hash == plan_hash)")
     print(f"  Action Key    : {action_key[:16]}...")
     timeline.append((_ts(2.0), reviewer_email, f"approved (action_key={action_key[:12]}...)"))
 

@@ -9,12 +9,12 @@ or differs from its committed hash.
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
 import hashlib
 import json
-from pathlib import Path
 import subprocess
 import sys
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from agent.graph.context import (
@@ -32,8 +32,14 @@ from agent.policy import EXPECTED_POLICY_VERSION, compute_policy_version
 from baseline.b1_runbook import DEFAULT_RUNBOOK_PATH
 from baseline.b2_llm_no_tools import (
     DEFAULT_MAX_OUTPUT_TOKENS as B2_MAX_OUTPUT_TOKENS,
+)
+from baseline.b2_llm_no_tools import (
     DEFAULT_PROMPT_PATH as B2_PROMPT_PATH,
+)
+from baseline.b2_llm_no_tools import (
     DEFAULT_TOKEN_BUDGET as B2_TOKEN_BUDGET,
+)
+from baseline.b2_llm_no_tools import (
     FIXED_TEMPERATURE as B2_TEMPERATURE,
 )
 from evals.manifest import DEFAULT_MANIFEST_PATH, load_manifest, sha256_file

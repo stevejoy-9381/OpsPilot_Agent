@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from tools.common.sanitize import redact
+from shared.sanitize import redact
 
 MAX_ATTRIBUTE_KEYS: int = 20
 MAX_ATTRIBUTE_VALUE_LEN: int = 256

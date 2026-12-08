@@ -21,7 +21,6 @@ import json
 import logging
 import os
 import subprocess
-import sys
 import threading
 import time
 from collections import deque
@@ -30,13 +29,13 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Callable
-from uuid import NAMESPACE_OID, UUID, uuid4, uuid5
+from uuid import NAMESPACE_OID, uuid5
 
 import yaml  # type: ignore[import-untyped]
 from dotenv import load_dotenv
 from langgraph.checkpoint.memory import MemorySaver
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
-from sqlalchemy import create_engine, select, text
+from pydantic import BaseModel, ConfigDict, SecretStr
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from agent.graph.context import (
@@ -54,7 +53,6 @@ from agent.policy import EXPECTED_POLICY_VERSION, compute_policy_version
 from apps.api.domain.context import TenantContext
 from apps.api.models.tables import IncidentModel, RunModel, TenantModel
 from apps.api.repositories.incident_repository import IncidentRepository
-from apps.api.repositories.plan_repository import PlanRepository
 from apps.api.repositories.run_repository import RunRepository
 from apps.api.services.run_service import RunService
 from baseline.alerts.evaluator import evaluate as evaluate_alerts
@@ -64,9 +62,17 @@ from baseline.b0_alert_only import run_b0
 from baseline.b1_runbook import DEFAULT_RUNBOOK_PATH, run_b1
 from baseline.b2_llm_no_tools import (
     DEFAULT_MAX_OUTPUT_TOKENS as B2_MAX_OUTPUT_TOKENS,
+)
+from baseline.b2_llm_no_tools import (
     DEFAULT_PROMPT_PATH as B2_PROMPT_PATH,
+)
+from baseline.b2_llm_no_tools import (
     DEFAULT_TOKEN_BUDGET as B2_TOKEN_BUDGET,
+)
+from baseline.b2_llm_no_tools import (
     FIXED_TEMPERATURE as B2_TEMPERATURE,
+)
+from baseline.b2_llm_no_tools import (
     run_b2,
 )
 from evals.manifest import DEFAULT_MANIFEST_PATH, load_manifest
@@ -77,7 +83,13 @@ from observability.cost import (
     load_price_table,
 )
 from observability.llm_wrapper import TracedLLMClient
-from observability.tracer import PostgresTracer, derive_trace_id, format_trace_id, reset_tracer, set_tracer
+from observability.tracer import (
+    PostgresTracer,
+    derive_trace_id,
+    format_trace_id,
+    reset_tracer,
+    set_tracer,
+)
 from shared.plans import ActionPlan
 from tools.read.backends.snapshot import SnapshotBackend
 from tools.read.target_state import SnapshotTargetReader
@@ -885,7 +897,6 @@ class EvalRunner:
                 elif item.variant == "agent":
                     run_svc = RunService(session)
                     run_repo = RunRepository(session)
-                    plan_repo = PlanRepository(session)
                     # Transition queued -> investigating
                     if run_row.status == "queued":
                         run_row, _ = run_svc.transition(
@@ -897,6 +908,7 @@ class EvalRunner:
 
                     def _plan_persister(p_ctx: TenantContext, plan: ActionPlan, _sup: str | None) -> None:
                         from sqlalchemy import update as sa_update
+
                         from apps.api.models.tables import ActionPlanModel
                         from apps.api.repositories.plan_repository import _parse_plan_uuid
                         from shared.plans import PlanStatus

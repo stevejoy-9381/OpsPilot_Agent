@@ -9,9 +9,7 @@ from typing import Any
 import pytest
 
 from evals.grade import build_batch_report
-from evals.grading.aggregate import aggregate_items, compute_paired_comparisons
-from evals.grading.failures import extract_failures
-from evals.grading.gate import evaluate_gate
+from evals.grading.aggregate import aggregate_items
 from evals.grading.grader import grade_item
 from evals.grading.render import render_csv, render_json, render_markdown
 from evals.grading.stats import clopper_pearson_ci, format_proportion

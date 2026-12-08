@@ -12,10 +12,10 @@ from __future__ import annotations
 import getpass
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
@@ -27,7 +27,7 @@ from evals.grading.gate import evaluate_gate
 from evals.grading.grader import grade_item
 from evals.grading.models import BatchReport
 from evals.grading.render import render_markdown
-from evals.runner import compute_worst_case_estimate, load_price_table, DEFAULT_MODEL
+from evals.runner import DEFAULT_MODEL, compute_worst_case_estimate, load_price_table
 from scripts.freeze_preregistration import build_preregistration_payload
 from scripts.sealed_pack import DEFAULT_ARCHIVE_PATH
 from scripts.sealed_unpack import DEFAULT_PREREG_PATH, unpack_sealed_bundle
@@ -99,7 +99,7 @@ def print_estimate_and_quota_note(prereg: dict[str, Any]) -> None:
     """Print worst-case calls, tokens, notional cost, RPM, and daily-quota note."""
     model = str(prereg.get("model_and_settings", {}).get("model") or DEFAULT_MODEL)
     pt = load_price_table()
-    est_det = compute_worst_case_estimate(
+    compute_worst_case_estimate(
         split="sealed",
         variants=["b0", "b1"],
         case_count=20,
@@ -120,7 +120,7 @@ def print_estimate_and_quota_note(prereg: dict[str, Any]) -> None:
     print("=== SEALED RUN PRE-FLIGHT ESTIMATE ===")
     print(f"Tag / Version : {prereg.get('tag')} ({prereg.get('preregistration_version')})")
     print(f"Model         : {model}")
-    print(f"Deterministic : b0, b1 x1 trial (40 items) -> 0 calls, 0 tokens, $0.00")
+    print("Deterministic : b0, b1 x1 trial (40 items) -> 0 calls, 0 tokens, $0.00")
     print(
         f"LLM Variants  : b2, agent x3 trials (120 items) -> "
         f"{est_llm['worst_case_calls']} calls, "

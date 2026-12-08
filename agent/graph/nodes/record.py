@@ -64,7 +64,7 @@ def record_node(
                 raw_payload = tool_result.get("data")
                 payload_data = (
                     raw_payload.model_dump(mode="json")
-                    if hasattr(raw_payload, "model_dump")
+                    if raw_payload is not None and hasattr(raw_payload, "model_dump")
                     else raw_payload
                 )
                 content_hash = hashlib.sha256(

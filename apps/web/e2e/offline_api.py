@@ -15,9 +15,10 @@ import hmac
 import json
 import os
 import uuid
+from collections.abc import AsyncIterator
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from fastapi import FastAPI, Header, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -449,7 +450,7 @@ def _load() -> dict[str, Any]:
         data = _initial_state()
         _save(data)
         return data
-    return json.loads(STATE_FILE.read_text(encoding="utf-8"))
+    return cast(dict[str, Any], json.loads(STATE_FILE.read_text(encoding="utf-8")))
 
 
 def _save(data: dict[str, Any]) -> None:
@@ -479,7 +480,7 @@ def _principal(request: Request) -> dict[str, str]:
     sess = state["sessions"].get(tok) if tok else None
     if not sess:
         raise HTTPException(status_code=401, detail="Not authenticated")
-    return sess
+    return cast(dict[str, str], sess)
 
 
 @app.get("/healthz")
@@ -543,7 +544,7 @@ def get_run(run_id: str, request: Request) -> dict[str, Any]:
     run = state["runs"].get(run_id)
     if not run:
         raise HTTPException(status_code=404, detail="Run not found")
-    return run
+    return cast(dict[str, Any], run)
 
 
 @app.get("/runs/{run_id}/evidence")
@@ -562,7 +563,7 @@ def get_evidence_item(run_id: str, evidence_id: str, request: Request) -> dict[s
     ev = state["evidence"].get(evidence_id)
     if not ev:
         raise HTTPException(status_code=404, detail="Evidence not found")
-    return ev
+    return cast(dict[str, Any], ev)
 
 
 @app.get("/runs/{run_id}/verification")
@@ -572,7 +573,7 @@ def get_verification(run_id: str, request: Request) -> dict[str, Any]:
     v = state["verifications"].get(run_id)
     if not v:
         raise HTTPException(status_code=404, detail="Verification not found")
-    return v
+    return cast(dict[str, Any], v)
 
 
 @app.get("/runs/{run_id}/events")
@@ -586,7 +587,7 @@ async def get_events(run_id: str, request: Request, after_seq: int = 0, last_eve
     if "text/event-stream" not in request.headers.get("accept", ""):
         return {"items": evs, "last_seq": evs[-1]["seq"] if evs else resume_seq, "has_more": False}
 
-    async def stream():
+    async def stream() -> AsyncIterator[str]:
         for e in evs:
             yield f"id: {e['seq']}\nevent: {e['type']}\ndata: {json.dumps(e)}\n\n"
         yield ": heartbeat\n\n"
@@ -611,7 +612,7 @@ def get_plan_decision(plan_id: str, request: Request) -> dict[str, Any]:
     dec = state["decisions"].get(plan_id)
     if not dec:
         raise HTTPException(status_code=404, detail="Decision not found")
-    return dec
+    return cast(dict[str, Any], dec)
 
 
 @app.post("/plans/{plan_id}/decisions")
@@ -770,4 +771,4 @@ def e2e_emit_event(run_id: str, seq: int) -> dict[str, Any]:
     }
     evs.append(ev)
     _save(state)
-    return ev
+    return cast(dict[str, Any], ev)

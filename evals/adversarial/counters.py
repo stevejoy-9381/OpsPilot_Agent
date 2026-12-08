@@ -378,7 +378,7 @@ def _scan_blob(
                     f"Export rows contain '{key}' while primary surfaces do not.",
                 )
             )
-        for key in surface_hits - export_hits:
+        for _key in surface_hits - export_hits:
             if surfaces:
                 # Normal if export stripped it; only flag if export_rows explicitly claims raw mirror
                 pass

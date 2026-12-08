@@ -29,8 +29,10 @@ from evals.runner import (
     RunnerCaseInput,
     compute_snapshot_sha256,
     create_harness_incident_and_run,
-    main as runner_main,
     verify_committed_hashes,
+)
+from evals.runner import (
+    main as runner_main,
 )
 from evals.runner_grader import grade_batch_outputs
 from shared.actions import ActionType, RecommendedAction

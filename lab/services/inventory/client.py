@@ -150,24 +150,6 @@ class InventoryStore:
         if self._pool_opened:
             await self.pool.close()
             self._pool_opened = False
-        self._leaked_connections: list[Any] = []
-
-    @property
-    def pool_in_use(self) -> int:
-        """Returns the number of active retained connections."""
-        return len(self._leaked_connections)
-
-    async def drain_leaks(self) -> None:
-        """Recovers any retained connections back into the pool."""
-        for conn in self._leaked_connections:
-            try:
-                await self.pool.putconn(conn)
-                self.metrics.db_pool_in_use.labels(service=self.settings.service_name).dec()
-            except Exception as e:
-                logger.warning(
-                    event="pool_drain_error",
-                    msg=f"Error draining retained connection: {e}",
-                )
         self._leaked_connections.clear()
         await self.redis.close()
 

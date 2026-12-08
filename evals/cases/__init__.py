@@ -8,10 +8,10 @@ from evals.cases.dedup import (
 )
 from evals.cases.schema import (
     ALLOWED_CASE_FAMILIES,
+    Case,
     ExpectedClass,
     SplitName,
     VariantAxes,
-    Case,
     load_case,
     load_cases_dir,
 )

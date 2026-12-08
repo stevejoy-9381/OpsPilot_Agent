@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
 
-from scripts.generate_eval_report import write_outputs
 import scripts.verify_eval_claims as vc
+from scripts.generate_eval_report import write_outputs
 
 
 def test_generate_report_and_verify_claims_pass() -> None:

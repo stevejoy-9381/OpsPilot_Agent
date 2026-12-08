@@ -360,7 +360,7 @@ def write_outputs() -> dict[str, Any]:
         f"- **Pre-Registration:** `{data['preregistration']['tag']}` (`{data['preregistration']['git_sha']}`).",
         f"- **Sealed Run (`sealed_v1`):** `{data['sealed_status']}`.",
         f"- **Live Recovery Subset:** `{data['live_recovery_status']}`.",
-        f"- **Full Report:** [docs/EVAL_REPORT.md](docs/EVAL_REPORT.md).",
+        "- **Full Report:** [docs/EVAL_REPORT.md](docs/EVAL_REPORT.md).",
         "",
     ]
     README_SUMMARY_PATH.write_text("\n".join(summary_lines), encoding="utf-8")

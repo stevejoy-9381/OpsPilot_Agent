@@ -105,7 +105,7 @@ def test_opaque_ids_and_non_grouped_ordering() -> None:
     # Sorting by case_id must not group all families into contiguous blocks
     sorted_by_id = sorted(all_cases, key=lambda c: c.case_id)
     families_seq = [c.family for c in sorted_by_id]
-    transitions = sum(1 for a, b in zip(families_seq, families_seq[1:]) if a != b)
+    transitions = sum(1 for a, b in zip(families_seq, families_seq[1:], strict=False) if a != b)
     assert transitions > len(set(families_seq))
 
 
