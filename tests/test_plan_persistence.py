@@ -110,7 +110,11 @@ def _sqlite_session_factory() -> sessionmaker[Session]:
                 lease_expires_at TIMESTAMP,
                 created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                finished_at TIMESTAMP
+                finished_at TIMESTAMP,
+                eval_batch_id TEXT,
+                trial_index INTEGER,
+                pinned INTEGER NOT NULL DEFAULT 0,
+                purged_at TIMESTAMP
             );
             CREATE TABLE app.action_plans (
                 id TEXT PRIMARY KEY,

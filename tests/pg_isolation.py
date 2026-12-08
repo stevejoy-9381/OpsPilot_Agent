@@ -25,6 +25,13 @@ def create_isolated_db(base_psycopg_url: str, *, prefix: str = "opspilot_test") 
             cur.execute(f'CREATE DATABASE "{iso_db}" TEMPLATE "{template_db}"')
     iso_psycopg_url = urlunparse(parsed._replace(path=f"/{iso_db}"))
     iso_sa_url = iso_psycopg_url.replace("postgresql://", "postgresql+psycopg://", 1)
+    # Clear any rows copied from the shared template DB so each module starts clean.
+    with psycopg.connect(iso_psycopg_url, autocommit=True) as iso_conn:
+        with iso_conn.cursor() as iso_cur:
+            iso_cur.execute("SELECT tablename FROM pg_tables WHERE schemaname = 'app' ORDER BY tablename")
+            tables = [f'app."{row[0]}"' for row in iso_cur.fetchall()]
+            if tables:
+                iso_cur.execute(f"TRUNCATE TABLE {', '.join(tables)} RESTART IDENTITY CASCADE")
     return iso_sa_url, iso_psycopg_url
 
 
