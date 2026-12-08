@@ -1,3 +1,5 @@
+> **Status: Superseded** — Replaced by [DATA_MODEL_REPORT.md](DATA_MODEL_REPORT.md) (see its Deviations section).
+
 # OpsPilot Relational Data Model Specification
 
 This document defines the formal relational database schema and persistence model for OpsPilot in PostgreSQL. It operationalizes the behavioral guarantees in [docs/outcome_contract.md](outcome_contract.md), the tool evidence envelope in [docs/tool_contract.md](tool_contract.md), the action vocabulary in `shared/actions.py`, and the evaluation grader models.

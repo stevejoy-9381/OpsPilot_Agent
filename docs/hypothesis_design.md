@@ -1,3 +1,5 @@
+> **Status: Superseded** — Replaced by [HYPOTHESIS_REPORT.md](HYPOTHESIS_REPORT.md) (see its Deviations section).
+
 # OpsPilot Hypothesis Tracking & Contrary-Evidence Gate Design Specification
 
 > **Specification Status**: Proposed Architecture Specification (Feature 6)  

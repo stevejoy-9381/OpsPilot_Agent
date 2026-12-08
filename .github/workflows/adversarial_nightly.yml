@@ -1,0 +1,34 @@
+name: Adversarial Live & Mutation Nightly
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_live_model:
+        description: "Run live Gemini model compliance suite (14.4)"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "0 3 * * 0"
+
+jobs:
+  mutation-tier:
+    name: Control Mutation Detection (14.8)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --extra dev
+      - run: uv run pytest -v tests/test_mutation_detection.py
+
+  live-model-tier:
+    name: Live Model Adversarial Compliance (14.4)
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_live_model }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --extra dev
+      - name: Run live model compliance (requires GEMINI_API_KEY)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: uv run python -m evals.adversarial.live_model

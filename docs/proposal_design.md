@@ -1,3 +1,5 @@
+> **Status: Superseded** — Replaced by [PROPOSAL_REPORT.md](PROPOSAL_REPORT.md) (see its Deviations section).
+
 # OpsPilot Action Proposal & Policy Validator Design Specification
 
 > **Specification Status**: Approved Architecture Specification (Feature 7)  

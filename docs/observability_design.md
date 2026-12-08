@@ -1,3 +1,5 @@
+> **Status: Superseded** — Replaced by [OBSERVABILITY_REPORT.md](OBSERVABILITY_REPORT.md) (see its Deviations section).
+
 # OpsPilot Observability, Tracing & Cost Accounting Design Specification (Feature 12)
 
 > **Specification Status**: Approved Architecture Specification (Feature 12 — Section 13 Decisions Recorded)  

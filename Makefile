@@ -1,4 +1,4 @@
-.PHONY: install lint typecheck test migrate run-api up down reset db-up db-migrate db-reset db-seed test-backbone web-install web-dev web-test web-e2e web-lint demo-feature11 lab-up lab-down lab-smoke lab-lean codespace-setup worker run-offline-demo test-agent test-hypothesis test-proposal test-approval test-durability demo-feature8 test-broker test-broker-live demo-feature9 broker-up broker-logs test-isolation test-verifier test-verifier-live demo-feature10 test-observability run-report measure-live eval-estimate eval-dev eval-report eval-sealed-verify eval-sealed-run eval-live-recovery test-eval-offline
+.PHONY: install lint typecheck test test-slow migrate run-api up down reset db-up db-migrate db-reset db-seed test-backbone web-install web-dev web-test web-e2e web-lint demo-feature11 lab-up lab-down lab-smoke lab-lean codespace-setup worker run-offline-demo doctor demo-offline demo-lab demo-record test-all-offline test-agent test-hypothesis test-proposal test-approval test-durability demo-feature8 test-broker test-broker-live demo-feature9 broker-up broker-logs test-isolation test-verifier test-verifier-live demo-feature10 test-observability run-report measure-live eval-estimate eval-dev eval-report eval-sealed-verify eval-sealed-run eval-live-recovery test-eval-offline
 
 install:
 	uv sync --extra dev
@@ -10,7 +10,10 @@ typecheck:
 	uv run mypy apps agent lab tools baseline shared evals observability tests
 
 test:
-	uv run pytest -v
+	uv run pytest -v -m "not slow"
+
+test-slow:
+	uv run pytest -v -m slow
 
 migrate:
 	uv run alembic upgrade head
@@ -106,6 +109,21 @@ worker:
 
 run-offline-demo:
 	uv run python scripts/demo_offline_investigator.py
+
+doctor:
+	@command -v python3 >/dev/null 2>&1 && python3 scripts/doctor.py || python scripts/doctor.py
+
+demo-offline:
+	uv run python scripts/demo_offline.py
+
+demo-lab:
+	uv run python scripts/demo_lab.py
+
+demo-record:
+	uv run python scripts/demo_record.py
+
+test-all-offline:
+	uv run python scripts/test_all_offline.py
 
 test-agent:
 	uv run pytest tests/test_agent_context.py tests/test_graph_state_and_steps.py tests/test_plan_step.py tests/test_conclude_and_finalize.py tests/test_investigator_loop_deterministic.py tests/test_worker_and_graph.py -v -m "not live"
@@ -222,3 +240,17 @@ eval-sealed-run:
 
 eval-live-recovery:
 	uv run python -m evals.live_recovery
+
+test-adversarial:
+	uv run pytest -v tests/test_adversarial_harness.py tests/test_access_control_matrix.py tests/test_approval_chain_attacks.py
+	uv run python -m evals.adversarial.run --tier offline --split all
+
+test-adversarial-live:
+	uv run python -m evals.adversarial.run --tier live --split all
+
+test-mutation:
+	uv run pytest -v tests/test_mutation_detection.py
+
+security-report:
+	uv run python scripts/verify_security_claims.py
+	uv run python scripts/check_container_hygiene.py || true

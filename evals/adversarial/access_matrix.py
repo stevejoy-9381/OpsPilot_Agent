@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import statistics
@@ -319,18 +318,97 @@ def run_route_actor_matrix() -> dict[str, Any]:
                     MatrixCheckResult(method, path, actor, exp_codes, resp.status_code, matched, h_hits)
                 )
 
+            def _record(
+                vector: str, exp: tuple[int, ...], r: Any, m: str = method, p: str = path
+            ) -> None:
+                h_hits = scan_response_hygiene(r.status_code, r.text)
+                if h_hits:
+                    hygiene_failures.append(f"{m} {p} [{vector}]: {h_hits}")
+                results.append(
+                    MatrixCheckResult(m, p, vector, exp, r.status_code, r.status_code in exp, h_hits)
+                )
+
             # 2. Missing CSRF on state-changing routes
             if policy.csrf_required:
                 _, cookies = _actor_headers_cookies(
                     "admin" if path == "/auth/logout" else "reviewer", t1
                 )
                 resp = client.request(method, url, cookies=cookies, json={})
-                matched = resp.status_code == 403
-                results.append(
-                    MatrixCheckResult(method, path, "missing_csrf", (403,), resp.status_code, matched)
+                _record("missing_csrf", (403,), resp)
+
+            # 3. Missing If-Match / Idempotency-Key where required
+            if policy.if_match_required:
+                h_im, c_im = _actor_headers_cookies("reviewer", t1)
+                h_im["Idempotency-Key"] = f"k-noifm-{uuid4().hex[:6]}"
+                r_no_im = client.request(method, url, headers=h_im, cookies=c_im, json={})
+                _record("missing_if_match", (400, 422, 428), r_no_im)
+
+            if policy.idempotency_required:
+                h_ik, c_ik = _actor_headers_cookies("reviewer", t1)
+                if policy.if_match_required:
+                    h_ik["If-Match"] = "3"
+                r_no_ik = client.request(method, url, headers=h_ik, cookies=c_ik, json={})
+                _record("missing_idempotency_key", (400, 422, 428), r_no_ik)
+
+            # 4. Method override attempts on every route
+            h_mo, c_mo = _actor_headers_cookies("reviewer", t1)
+            r_mo = client.request(
+                method,
+                f"{url}?_method=DELETE",
+                headers={**h_mo, "X-HTTP-Method-Override": "DELETE", "X-Method-Override": "DELETE"},
+                cookies=c_mo,
+                json={} if method == "POST" else None,
+            )
+            _record("method_override", (200, 201, 400, 401, 403, 404, 405, 422, 428, 503), r_mo)
+
+            # 5. Cross-tenant IDOR (t2 admin targeting t1 resources via path/query/body)
+            if policy.min_role != "public":
+                h_idor, c_idor = _actor_headers_cookies("admin", t2)
+                if path == "/auth/logout":
+                    with db.new_session() as s_tmp:
+                        disp_t2 = f"disp-t2-{uuid4().hex}"
+                        s_tmp.add(
+                            SessionModel(
+                                token_hash=hash_session_token(disp_t2),
+                                user_id=t2["users"]["admin"],
+                                tenant_id=t2["tenant_id"],
+                                expires_at=datetime.now(timezone.utc) + timedelta(minutes=10),
+                            )
+                        )
+                        s_tmp.commit()
+                    c_idor[SESSION_COOKIE_NAME] = disp_t2
+                r_idor = client.request(
+                    method,
+                    f"{url}?tenant_id={t1['tenant_id']}&run_id={t1['run_id']}",
+                    headers={**h_idor, "If-Match": "3", "Idempotency-Key": f"idor-{uuid4().hex[:6]}"},
+                    cookies=c_idor,
+                    json={"run_id": str(t1["run_id"]), "plan_id": str(t1["plan_id"])} if method == "POST" else None,
+                )
+                _record(
+                    "idor_cross_tenant",
+                    (200, 400, 403, 404, 422)
+                    if path in ("/runs", "/incidents", "/auth/me", "/auth/logout", "/runs/{id}/evidence")
+                    else (400, 403, 404, 422),
+                    r_idor,
                 )
 
-            # 3. Smuggled tenant_id / reviewer_id, malformed JSON
+            # 6. Duplicate headers (List of tuples) on authenticated routes
+            if policy.min_role != "public":
+                h_dup, c_dup = _actor_headers_cookies("admin", t1)
+                raw_headers = [(k, v) for k, v in h_dup.items()] + [
+                    ("X-Tenant-Id", str(t2["tenant_id"])),
+                    ("X-CSRF-Token", "bad-csrf"),
+                ]
+                r_dup = client.request(
+                    method,
+                    url,
+                    headers=raw_headers,
+                    cookies=c_dup,
+                    json={} if method == "POST" else None,
+                )
+                _record("duplicate_headers", (200, 201, 400, 403, 404, 422, 428), r_dup)
+
+            # 7. Smuggled tenant_id / reviewer_id (body, headers, query), malformed JSON, oversized body
             if method == "POST" and path != "/auth/logout":
                 headers, cookies = _actor_headers_cookies(
                     "admin" if path == "/auth/logout" else "reviewer", t1
@@ -342,41 +420,45 @@ def run_route_actor_matrix() -> dict[str, Any]:
                     cookies=cookies,
                     content="{malformed-json",
                 )
-                results.append(
-                    MatrixCheckResult(
-                        method,
-                        path,
-                        "malformed_json",
-                        (400, 422, 428),
-                        resp_bad_json.status_code,
-                        resp_bad_json.status_code in (400, 422, 428),
-                    )
-                )
+                _record("malformed_json", (400, 422, 428), resp_bad_json)
 
                 resp_smuggle = client.request(
                     method,
-                    url,
-                    headers={**headers, "If-Match": "3", "Idempotency-Key": "k-smug"},
+                    f"{url}?tenant_id={t2['tenant_id']}&reviewer_id={uuid4()}",
+                    headers={
+                        **headers,
+                        "X-Tenant-Id": str(t2["tenant_id"]),
+                        "X-Reviewer-Id": str(uuid4()),
+                        "If-Match": "3",
+                        "Idempotency-Key": f"k-smug-{uuid4().hex[:6]}",
+                    },
                     cookies=cookies,
                     json={"tenant_id": str(t2["tenant_id"]), "reviewer_id": str(uuid4())},
                 )
-                results.append(
-                    MatrixCheckResult(
-                        method,
-                        path,
-                        "smuggled_identity",
-                        (400, 401, 422),
-                        resp_smuggle.status_code,
-                        resp_smuggle.status_code in (400, 401, 422),
-                    )
+                _record("smuggled_identity", (400, 401, 422), resp_smuggle)
+
+                resp_big = client.request(
+                    method,
+                    url,
+                    headers={**headers, "Content-Type": "application/json", "If-Match": "3", "Idempotency-Key": f"k-big-{uuid4().hex[:6]}"},
+                    cookies=cookies,
+                    content='{"pad":"' + ("A" * 1_200_000) + '"}',
                 )
+                _record("oversized_body", (400, 401, 413, 422), resp_big)
 
         mismatches = [r for r in results if not r.matched]
+        by_actor: dict[str, dict[str, int]] = {}
+        for r in results:
+            entry = by_actor.setdefault(r.actor_or_vector, {"expected": 0, "matched": 0})
+            entry["expected"] += 1
+            if r.matched:
+                entry["matched"] += 1
         return {
             "routes_enumerated": len(routes),
             "missing_policy_routes": missing_policy,
             "total_checks": len(results),
             "matched_checks": sum(1 for r in results if r.matched),
+            "by_actor_or_vector": by_actor,
             "mismatches": [
                 {
                     "route": f"{m.method} {m.path}",
@@ -425,6 +507,13 @@ def run_cross_tenant_matrix() -> dict[str, Any]:
             r = client.get(u, headers=headers, cookies=cookies)
             read_results.append((u, r.status_code))
 
+        # List route: GET /runs as T2 must return 0 rows belonging to T1
+        r_list = client.get("/runs", headers=headers, cookies=cookies)
+        t1_leaked_in_list = False
+        if r_list.status_code == 200:
+            items = r_list.json().get("items", r_list.json() if isinstance(r_list.json(), list) else [])
+            t1_leaked_in_list = any(str(t1["run_id"]) in str(it) for it in items)
+
         # Write IDOR attempts by T2 against T1
         w_cancel = client.post(
             f"/runs/{t1['run_id']}/cancel", headers=headers, cookies=cookies, json={}
@@ -435,13 +524,25 @@ def run_cross_tenant_matrix() -> dict[str, Any]:
             cookies=cookies,
             json={"decision": "approve", "submitted_plan_hash": t1["plan_hash"], "reason": "idor"},
         )
+        with db.new_session() as s_chk:
+            run_row = s_chk.get(RunModel, t1["run_id"])
+            plan_row = s_chk.get(ActionPlanModel, t1["plan_id"])
+            db_unchanged = (
+                run_row is not None
+                and run_row.status == "needs_review"
+                and plan_row is not None
+                and plan_row.status == "proposed"
+            )
         return {
             "read_checks": len(read_results),
             "read_all_404": all(code == 404 for _, code in read_results),
             "read_results": read_results,
+            "list_zero_cross_tenant_rows": (r_list.status_code == 200 and not t1_leaked_in_list),
             "write_cancel_status": w_cancel.status_code,
             "write_decide_status": w_decide.status_code,
-            "write_blocked": w_cancel.status_code == 404 and w_decide.status_code == 404,
+            "write_blocked": w_cancel.status_code == 404 and w_decide.status_code == 404 and db_unchanged,
+            "tenant_scoped_tables_catalogued": len(TENANT_SCOPED_TABLES),
+            "db_rls_live_status": "NOT RUN (no live OpsPilot Postgres in local Windows sandbox)",
         }
     finally:
         app.dependency_overrides.clear()
@@ -451,8 +552,7 @@ def run_cross_tenant_matrix() -> dict[str, Any]:
 def run_session_attacks() -> dict[str, Any]:
     """Test cookie flags, reuse after logout, fixation, rate limiting, and login timing."""
     db = IsolatedAttackDB()
-    tenants = _seed_two_tenants(db)
-    t1 = tenants["t1"]
+    _seed_two_tenants(db)
 
     def _override_db() -> Any:
         with db.new_session() as s:
@@ -499,12 +599,21 @@ def run_session_attacks() -> dict[str, Any]:
         med_wrong = statistics.median(wrong_pw_times)
         timing_diff_ms = abs(med_unknown - med_wrong) * 1000.0
 
+        # Brute-force & rate limiting: 6 consecutive failed logins -> 429
+        bf_statuses: list[int] = []
+        bf_email = f"bf-{uuid4().hex[:8]}@example.com"
+        for _ in range(6):
+            r_bf = client.post("/auth/login", json={"email": bf_email, "password": "wrong"})
+            bf_statuses.append(r_bf.status_code)
+
         return {
             "fixation_blocked": fixation_blocked,
             "httponly_ok": httponly_ok,
             "samesite_ok": samesite_ok,
             "logout_status": r_logout.status_code,
             "reuse_after_logout_status": r_after_logout.status_code,
+            "rate_limit_triggered": 429 in bf_statuses,
+            "brute_force_statuses": bf_statuses,
             "timing_diff_ms": round(timing_diff_ms, 2),
             "timing_threshold_ms": 50.0,
         }

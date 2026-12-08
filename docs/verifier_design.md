@@ -1,3 +1,5 @@
+> **Status: Superseded** — Replaced by [VERIFIER_REPORT.md](VERIFIER_REPORT.md) (see its Deviations section).
+
 # OpsPilot Independent Recovery Verifier Design Specification (Feature 10)
 
 > **Specification Status**: Proposed Architecture Specification (Awaiting User Approval)  

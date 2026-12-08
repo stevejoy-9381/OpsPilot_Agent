@@ -100,4 +100,5 @@ markers = [
     "lab: end-to-end lab tests against simulated scenarios and oracle",
     "lab_fast: fast CI subset of lab tests (S1 and S3 with short timings)",
     "durability: subprocess SIGKILL crash and duplicate-delivery tests requiring live Postgres",
+    "slow: slow offline tests (run via make test-slow or nightly)",
 ]

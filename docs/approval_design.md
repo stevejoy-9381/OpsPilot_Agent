@@ -1,3 +1,5 @@
+> **Status: Superseded** — Replaced by [APPROVAL_REPORT.md](APPROVAL_REPORT.md) (see its Deviations section).
+
 # OpsPilot Human Approval, Interrupt/Resume & Crash-Recovery Design Specification
 
 > **Specification Status**: Approved Architecture Specification (Feature 8)  

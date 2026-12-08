@@ -1,3 +1,5 @@
+> **Status: Superseded** — Replaced by [BROKER_REPORT.md](BROKER_REPORT.md) (see its Deviations section).
+
 # OpsPilot Execution Broker Design Specification (Feature 9)
 
 > **Specification Status**: Proposed Architecture Specification (Awaiting User Approval)  

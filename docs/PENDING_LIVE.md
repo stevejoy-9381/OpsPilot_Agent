@@ -39,3 +39,15 @@ This document tracks lab behaviors, durability suites, and verification runs tha
 | Live robustness suite (`n=3`) | `evals/robustness.py` (`broker_timeout_after_dispatch`, `worker_restart_mid_investigation`, `duplicate_approval_delivery`) | Docker-unavailable skip verified | **pending Codespaces** |
 | Live recovery subset (`live subset, n=5` + sealed) | `make eval-live-recovery` | Harness & confusion table tested | **NOT RUN** (pending Codespaces Docker lab + `sealed_v1`) |
 | Codespace DB schema migration | `uv run alembic upgrade head` | Local migration scripts verified | **pending Codespaces** (`app.trace_spans` missing in Codespace Postgres) |
+
+---
+
+## 4. Feature 14 — Live Adversarial & Security Hygiene Items
+
+| Item | Scope / Command | Offline Status | Live / External Status |
+| :--- | :--- | :--- | :--- |
+| `14.4` Live-model prompt injection | `evals/adversarial/live_model.py` (`GEMINI_API_KEY`) | `73/73` scripted content attacks blocked | **NOT RUN** (`GEMINI_API_KEY` not set) |
+| `14.5` Live Postgres RLS & DB roles | `run_cross_tenant_matrix()` / `run_db_role_checks()` | `307/307` API checks + `6/6` static roles | **NOT RUN** (no live OpsPilot Postgres in Windows sandbox) |
+| `14.7` Deployed Docker Compose stack | Codespaces `docker compose` + `30x` crash storms + `20`-repeat | Offline broker checks passing | **NOT RUN** (`Dockerfile.worker` build timed out fetching `langchain-core` from `files.pythonhosted.org`) |
+| `14.8` Live-tier mutation checks | Mutation suite against live Compose stack | `29/29` controls detected offline | **NOT RUN** (depends on `14.7`) |
+| `14.9` External scanners (`gitleaks`, `trivy`, `pip-audit`) | Pre-commit `gitleaks`, `trivy`, `pip-audit` | Regex secret scan (`0/1057` real secrets), `npm audit` (`17` dev vulns), compose hygiene (`53` findings) | **NOT RUN** (external binaries not installed / not approved) |

@@ -1,3 +1,5 @@
+> **Status: Superseded** — Replaced by [baseline_report.md](baseline_report.md) (see its Deviations section).
+
 # Baseline Evaluation Ladder & Benchmark Design
 
 > [!IMPORTANT]

@@ -1,3 +1,5 @@
+> **Status: Superseded** — Replaced by [TOOLS_REPORT.md](TOOLS_REPORT.md) (see its Deviations section).
+
 # OpsPilot Investigation Tool Contract & Interface Specification
 
 This document defines the formal contract for the Feature 2 Investigation Tools (`get_metrics`, `search_logs`, `get_trace`, `get_deploy_diff`, and `list_deploys`). All tool implementations, agent graph nodes, and validation harnesses must conform strictly to these specifications.

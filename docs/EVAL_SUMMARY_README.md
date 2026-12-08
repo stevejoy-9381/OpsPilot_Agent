@@ -4,4 +4,4 @@
 - **Pre-Registration:** `eval-prereg-v1` (`01984e8c8f7e9a0cccb35e07a41336dc8069881f`).
 - **Sealed Run (`sealed_v1`):** `NOT RUN`.
 - **Live Recovery Subset:** `NOT RUN`.
-- **Full Report:** [docs/EVAL_REPORT.md](docs/EVAL_REPORT.md).
+- **Full Report:** [docs/EVAL_REPORT.md](EVAL_REPORT.md).

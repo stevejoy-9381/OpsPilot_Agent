@@ -1,3 +1,5 @@
+> **Status: Superseded** — Replaced by [EVAL_REPORT.md](EVAL_REPORT.md) (see its Deviations section).
+
 # OpsPilot 60-Case Evaluation Design & Pre-Registration Specification (Feature 13)
 
 > [!IMPORTANT]

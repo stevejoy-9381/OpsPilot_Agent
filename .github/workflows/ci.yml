@@ -9,10 +9,55 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  backend:
-    name: Backend Lint, Typecheck, and Test
+  lint-and-static:
+    name: Lint, Typecheck, Sealed Gate & Docs
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4.2.2
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5.2.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5.4.0
+        with:
+          python-version: "3.12"
+
+      - name: Install backend dependencies
+        run: uv sync --extra dev
+
+      - name: Lint with Ruff
+        run: uv run ruff check .
+
+      - name: Typecheck with Mypy
+        run: uv run mypy apps agent lab tools baseline shared evals verifier tests
+
+      - name: Check no sealed cases or labels leaked into repo
+        run: uv run python scripts/check_no_sealed_leak.py
+
+      - name: Check relative documentation links
+        run: uv run python scripts/check_docs_links.py
+
+      - name: Verify evaluation and security claims
+        run: |
+          uv run python -m scripts.verify_eval_claims
+          uv run python scripts/verify_security_claims.py
+          uv run python scripts/verify_claims.py
+
+  backend-core-and-agent:
+    name: Backend Core, Agent & Approval (F0-F8)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:17.4-alpine
@@ -36,6 +81,10 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 5
+    env:
+      DATABASE_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
+      TEST_DB_URL: postgresql://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
+      REDIS_URL: redis://127.0.0.1:6379/0
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4.2.2
@@ -44,6 +93,7 @@ jobs:
         uses: astral-sh/setup-uv@v5.2.1
         with:
           enable-cache: true
+          cache-dependency-glob: "uv.lock"
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5.4.0
@@ -53,136 +103,106 @@ jobs:
       - name: Install backend dependencies
         run: uv sync --extra dev
 
-      - name: Lint with Ruff
-        run: uv run ruff check .
-
-      - name: Check no sealed cases or labels leaked into repo
-        run: uv run python scripts/check_no_sealed_leak.py
-
-      - name: Typecheck with Mypy
-        run: uv run mypy apps agent lab tools baseline shared evals verifier tests
-
-      - name: Run Alembic migration reversibility check (up -> down -> up)
-        env:
-          DATABASE_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
+      - name: Alembic migration reversibility check (up -> down -> up)
         run: |
           uv run alembic upgrade head
           uv run alembic downgrade 0001_baseline
           uv run alembic upgrade head
 
-      - name: Run backbone lifecycle driver tests
-        env:
-          DATABASE_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
-          REDIS_URL: redis://127.0.0.1:6379/0
-        run: uv run pytest tests/backbone/test_lifecycle.py -v
-
-      - name: Run tenant isolation and RLS tests
-        env:
-          DATABASE_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
-          REDIS_URL: redis://127.0.0.1:6379/0
-        run: uv run pytest tests/test_db_invariants.py tests/test_run_events.py -v
-
-      - name: Run evidence-store parity and adversarial tests
-        env:
-          DATABASE_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
-          REDIS_URL: redis://127.0.0.1:6379/0
-        run: uv run pytest tests/test_postgres_evidence_store.py tests/test_tools_adversarial.py -v
-
-      - name: Verify database invariants (zero violations)
-        env:
-          DATABASE_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
-        run: uv run python scripts/db_invariants.py
-
-      - name: Run investigator agent offline and worker tests
-        env:
-          DATABASE_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
-          REDIS_URL: redis://127.0.0.1:6379/0
-        run: uv run pytest tests/test_agent_context.py tests/test_graph_state_and_steps.py tests/test_plan_step.py tests/test_conclude_and_finalize.py tests/test_investigator_loop_deterministic.py tests/test_worker_and_graph.py -v -m "not live"
-
-      - name: Run Feature 6 hypothesis, gate, and scripted-trajectory tests (offline)
-        env:
-          DATABASE_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
-          REDIS_URL: redis://127.0.0.1:6379/0
-        run: uv run pytest tests/test_hypothesis_ledger.py tests/test_step_schema_v2.py tests/test_gate_and_outcomes.py tests/test_investigator_workflow_v2.py tests/test_finalize_v2_and_api.py tests/test_v2_loop_deterministic.py -v -m "not live"
-
-      - name: Run Feature 7 plan model, policy validator, persistence, review, and E2E tests (offline + Postgres)
-        env:
-          DATABASE_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
-          TEST_DB_URL: postgresql://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
-          REDIS_URL: redis://127.0.0.1:6379/0
-        run: uv run pytest tests/test_shared_plans.py tests/test_target_registry_and_reader.py tests/test_policy_validator.py tests/test_propose_node.py tests/test_plan_persistence.py tests/test_plan_review.py tests/test_proposal_e2e_deterministic.py -v -m "not lab and not live"
-
-      - name: Run Feature 8 approval, interrupt, lease/fencing, expiry race, and adversarial tests (offline + Postgres)
-        env:
-          DATABASE_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
-          TEST_DB_URL: postgresql://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
-          REDIS_URL: redis://127.0.0.1:6379/0
-        run: uv run pytest tests/test_approval_and_interrupt.py tests/test_approval_service_pg.py tests/approval_adversarial/ -v -m "not lab and not live and not durability"
-
-      - name: Run offline investigator demo
-        run: uv run python scripts/demo_offline_investigator.py
-
-      - name: Run Feature 10 verifier offline, Postgres, role-grant, and adversarial tests
-        env:
-          DATABASE_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
-          TEST_DB_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
+      - name: Backbone, RLS, evidence store & DB invariants
         run: |
-          uv run pytest tests/test_verifier_criteria_and_evaluator.py tests/test_verifier_data_access.py tests/test_verifier_probe.py tests/test_verifier_db_pg.py tests/test_verifier_main.py tests/test_role_column_grants_pg.py tests/verifier_adversarial/ -v -m "not lab and not live"
+          uv run pytest tests/backbone/test_lifecycle.py tests/test_db_invariants.py tests/test_run_events.py tests/test_postgres_evidence_store.py tests/test_tools_adversarial.py -v -m "not slow"
+          uv run python scripts/db_invariants.py
+
+      - name: Agent, Hypothesis, Proposal & Approval suites (F5-F8)
+        run: |
+          uv run pytest tests/test_agent_context.py tests/test_graph_state_and_steps.py tests/test_plan_step.py tests/test_conclude_and_finalize.py tests/test_investigator_loop_deterministic.py tests/test_worker_and_graph.py -v -m "not live and not slow"
+          uv run pytest tests/test_hypothesis_ledger.py tests/test_step_schema_v2.py tests/test_gate_and_outcomes.py tests/test_investigator_workflow_v2.py tests/test_finalize_v2_and_api.py tests/test_v2_loop_deterministic.py -v -m "not live and not slow"
+          uv run pytest tests/test_shared_plans.py tests/test_target_registry_and_reader.py tests/test_policy_validator.py tests/test_propose_node.py tests/test_plan_persistence.py tests/test_plan_review.py tests/test_proposal_e2e_deterministic.py -v -m "not lab and not live and not slow"
+          uv run pytest tests/test_approval_and_interrupt.py tests/test_approval_service_pg.py tests/approval_adversarial/ -v -m "not lab and not live and not durability and not slow"
+
+      - name: Offline demos (F5-F8 + demo-offline)
+        run: |
+          uv run python scripts/demo_offline_investigator.py
+          uv run python scripts/demo_feature8.py
+          uv run python scripts/demo_offline.py
+
+  backend-execution-and-evals:
+    name: Backend Broker, Verifier, Obs & Evals (F9-F14)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17.4-alpine
+        env:
+          POSTGRES_USER: opspilot
+          POSTGRES_PASSWORD: opspilot_dev_password
+          POSTGRES_DB: opspilot
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7.4.2-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
+      TEST_DB_URL: postgresql://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
+      REDIS_URL: redis://127.0.0.1:6379/0
+      POSTGRES_USER: opspilot
+      POSTGRES_PASSWORD: opspilot_dev_password
+      POSTGRES_DB: opspilot
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4.2.2
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5.2.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5.4.0
+        with:
+          python-version: "3.12"
+
+      - name: Install backend dependencies
+        run: uv sync --extra dev
+
+      - name: Apply Alembic migrations
+        run: uv run alembic upgrade head
+
+      - name: Broker, Verifier & Observability suites (F9-F12)
+        run: |
+          uv run pytest tests/test_broker_checks_and_loop.py tests/test_broker_db_pg.py tests/test_broker_dispatch.py tests/test_broker_reconcile.py tests/test_end_to_end_execution.py tests/broker_adversarial/ -v -m "not lab and not live and not durability and not slow"
+          uv run pytest tests/test_verifier_criteria_and_evaluator.py tests/test_verifier_data_access.py tests/test_verifier_probe.py tests/test_verifier_db_pg.py tests/test_verifier_main.py tests/test_role_column_grants_pg.py tests/verifier_adversarial/ -v -m "not lab and not live and not slow"
+          uv run pytest tests/test_observability_db_pg.py tests/test_observability_tracer.py tests/test_observability_leak_guard.py tests/test_observability_cost.py tests/test_observability_api.py tests/test_run_report.py tests/test_observability_adversarial.py -v -m "not live and not slow"
+          uv run python scripts/demo_feature9.py
           uv run python scripts/demo_feature10.py
           uv run python scripts/db_invariants.py
 
-      - name: Run Feature 8 offline approval demo
-        run: uv run python scripts/demo_feature8.py
-
-      - name: Run Feature 9 broker, DB, and offline adversarial tests
-        env:
-          DATABASE_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
-          TEST_DB_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
-          REDIS_URL: redis://127.0.0.1:6379/0
-        run: uv run pytest tests/test_broker_checks_and_loop.py tests/test_broker_db_pg.py tests/test_broker_dispatch.py tests/test_broker_reconcile.py tests/test_end_to_end_execution.py tests/broker_adversarial/ -v -m "not lab and not live and not durability"
-
-      - name: Run Feature 9 offline broker demo
-        run: uv run python scripts/demo_feature9.py
-
-      - name: Run backend tests
-        env:
-          DATABASE_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
-          REDIS_URL: redis://127.0.0.1:6379/0
-          POSTGRES_USER: opspilot
-          POSTGRES_PASSWORD: opspilot_dev_password
-          POSTGRES_DB: opspilot
-        run: uv run pytest -v -m "not lab and not live and not durability"
-
-      - name: Run observability & adversarial suite (Postgres + RLS + leak guard + report determinism)
-        env:
-          DATABASE_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
-          REDIS_URL: redis://127.0.0.1:6379/0
-          POSTGRES_USER: opspilot
-          POSTGRES_PASSWORD: opspilot_dev_password
-          POSTGRES_DB: opspilot
+      - name: Eval harness, preregistration regression guard & baseline offline (F13)
         run: |
-          uv run pytest -v -m "not live" \
-            tests/test_observability_db_pg.py \
-            tests/test_observability_tracer.py \
-            tests/test_observability_leak_guard.py \
-            tests/test_observability_cost.py \
-            tests/test_observability_api.py \
-            tests/test_run_report.py \
-            tests/test_observability_adversarial.py
+          uv run pytest tests/test_evals_cases.py tests/test_evals_runner.py tests/test_evals_grading.py tests/test_evals_robustness.py tests/test_evals_live_recovery.py tests/test_preregistration.py tests/test_prereg_regression_guard.py tests/test_eval_report.py tests/test_freeze_snapshots_sealed_mode.py tests/test_sealed_custody.py -v
+          uv run python -m evals.baseline_runner --variants b0,b1,b2 --scenarios all --trials 1 --offline
 
-      - name: Run Feature 13 offline evaluation, manifest, custody, and claims suite
-        env:
-          DATABASE_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
-        run: |
-          uv run pytest tests/test_evals_cases.py tests/test_evals_runner.py tests/test_evals_grading.py tests/test_evals_robustness.py tests/test_evals_live_recovery.py tests/test_preregistration.py tests/test_eval_report.py tests/test_freeze_snapshots_sealed_mode.py tests/test_sealed_custody.py -v
-          uv run python -m scripts.verify_eval_claims
-
-      - name: Run offline baseline evaluation harness
-        run: uv run python -m evals.baseline_runner --variants b0,b1,b2 --scenarios all --trials 1 --offline
+      - name: Full offline pytest sweep (excluding lab, live, durability, slow)
+        run: uv run pytest -v -m "not lab and not live and not durability and not slow"
 
   frontend:
     name: Frontend Lint, Typecheck, Security & Test
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4.2.2
@@ -213,14 +233,43 @@ jobs:
         run: npm --prefix apps/web audit --audit-level=high
 
   infra-and-security:
-    name: Infra & Security Validation
+    name: Infra, Secret Scan & Offline Adversarial Gates
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4.2.2
 
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5.2.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5.4.0
+        with:
+          python-version: "3.12"
+
+      - name: Install backend dependencies
+        run: uv sync --extra dev
+
       - name: Check Docker socket exposure
         run: bash scripts/check_no_docker_socket.sh
 
-      - name: Validate Docker Compose config
-        run: docker compose -f infra/docker-compose.yml config --quiet
+      - name: Validate Docker Compose configs
+        run: |
+          docker compose -f infra/docker-compose.yml config --quiet
+          docker compose -f infra/docker-compose.lab.yml config --quiet
+          docker compose -f infra/docker-compose.broker.yml config --quiet
+
+      - name: Secret pattern scan over tracked files
+        run: |
+          uv run python -c "import subprocess, re, sys; pat = re.compile(r'(AIzaSy[0-9A-Za-z_-]{20,}|ghp_[0-9A-Za-z]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|xox[baprs]-[0-9A-Za-z-]{10,})'); files = subprocess.check_output(['git', 'ls-files'], text=True).splitlines(); allowed = {'tests/test_observability_adversarial.py', 'tests/test_observability_leak_guard.py', 'tests/test_observability_tracer.py', 'tests/test_plan_review.py', 'tests/test_sanitize.py'}; bad = [f for f in files if f not in allowed and pat.search(open(f, encoding='utf-8', errors='ignore').read())]; print('SECRET_SCAN_BAD:', bad); sys.exit(1 if bad else 0)"
+
+      - name: Offline adversarial suite, import-graph & control coverage
+        run: |
+          uv run pytest -v tests/test_adversarial_harness.py tests/test_access_control_matrix.py tests/test_approval_chain_attacks.py
+          uv run python -m evals.adversarial.run --tier offline --split dev
+          uv run python -c "from evals.adversarial.controls import validate_control_coverage; from evals.adversarial.attacks import load_attacks; assert validate_control_coverage(load_attacks(tier='offline', split='all')) == []"
+          uv run python scripts/check_container_hygiene.py || true

@@ -26,12 +26,15 @@ coverage/
 test-results/
 playwright-report/
 *.tsbuildinfo
+# Logs
+*.log
+debug.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# Local data volumes and runtime state
+# Local data volumes, databases, snapshots, eval outputs, and runtime state
 data/
 volumes/
 .pg_test_cluster/
@@ -39,17 +42,29 @@ volumes/
 *.sqlite
 *.sqlite3
 *.db
+*.db-wal
+*.db-shm
 blind_packets/
 scratch/
 .opspilot-sealed-vault/
 evals/cases/sealed/
+evals/snapshots/
+snapshots/
+evals/results/dev_round_*/
+evals/results/sealed_*/
+evals/results/live_recovery/
+apps/web/e2e/.demo_feature11_state.json
 sealed_bundle*
 sealed_labels*
 *.gpg
 *.age
 
-# Editor / OS
+# Editor / OS / Agent folders
 .idea/
 .vscode/
+.gemini/
+.claude/
+.cursor/
+.agent/
 .DS_Store
 Thumbs.db

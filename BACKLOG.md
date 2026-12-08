@@ -12,8 +12,8 @@ This document tracks post-Feature 11 implementation milestones.
   - End-to-end OpenTelemetry correlation across API, worker, broker, and verifier, plus per-run token/cost attribution.
 - [x] **Feature 13: Full 60-Case Sealed Benchmark Evaluation**
   - 60-case corpus (`40` dev, `20` sealed), GPG sealed custody, `eval-prereg-v1` freeze, offline runner, deterministic grader, robustness & live-recovery harnesses, reproducible Makefile/CI commands, and claims-verified `docs/EVAL_REPORT.md`.
-- [ ] **Feature 14: End-to-End Adversarial Suite**
-  - Cross-boundary security, prompt-injection, approval-bypass, and chaos/failure-mode adversarial suite.
+- [x] **Feature 14: End-to-End Adversarial Suite**
+  - Cross-boundary security, prompt-injection, approval-bypass, access-control matrix, control-mutation detection (`29/29` offline), and hygiene checks ([docs/SECURITY.md](docs/SECURITY.md), [docs/security_hygiene_report.md](docs/security_hygiene_report.md)).
 - [ ] **Feature 15: Final Packaging & Release Hardening**
   - Final documentation polish, release packaging, and end-to-end verification checklist.
 - [ ] **Post-MVP: Undo / Re-deploy Remediation as a NEW Run**

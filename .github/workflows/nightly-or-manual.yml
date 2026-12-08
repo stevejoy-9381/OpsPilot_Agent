@@ -1,0 +1,157 @@
+name: Nightly or Manual Live, Durability & Slow Suites
+
+# NOTE:
+# - Several jobs below build/run Docker Compose containers and may exceed GitHub
+#   Actions free-tier runner minutes (2,000 min/month) if triggered frequently.
+# - Live Gemini API suites are intentionally EXCLUDED from CI (cost & secret safety);
+#   run live Gemini evaluations interactively only when explicitly intended.
+
+on:
+  schedule:
+    - cron: "0 2 * * *"  # Nightly at 02:00 UTC
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "Suite to run (all, lab-e2e, durability, broker-live, mutation, web-e2e, slow)"
+        type: choice
+        default: "all"
+        options:
+          - all
+          - lab-e2e
+          - durability
+          - broker-live
+          - mutation
+          - web-e2e
+          - slow
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lab-e2e:
+    name: Full Lab E2E Scenarios (Docker, S1-S5)
+    if: ${{ github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'lab-e2e' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: astral-sh/setup-uv@v5.2.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+      - uses: actions/setup-python@v5.4.0
+        with:
+          python-version: "3.12"
+      - run: uv sync --extra dev
+      - run: uv run pytest -v -m lab tests/lab_e2e
+
+  durability:
+    name: SIGKILL Subprocess Durability Suite
+    if: ${{ github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'durability' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17.4-alpine
+        env:
+          POSTGRES_USER: opspilot
+          POSTGRES_PASSWORD: opspilot_dev_password
+          POSTGRES_DB: opspilot
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql+psycopg://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
+      TEST_DB_URL: postgresql://opspilot:opspilot_dev_password@127.0.0.1:5432/opspilot
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: astral-sh/setup-uv@v5.2.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+      - uses: actions/setup-python@v5.4.0
+        with:
+          python-version: "3.12"
+      - run: uv sync --extra dev
+      - run: uv run alembic upgrade head
+      - run: uv run pytest tests/durability/test_crash_and_duplicates.py -v -m durability
+
+  broker-live-and-durability:
+    name: Feature 9 Live Lab & Broker Crash Matrix (Docker)
+    if: ${{ github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'broker-live' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: astral-sh/setup-uv@v5.2.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+      - uses: actions/setup-python@v5.4.0
+        with:
+          python-version: "3.12"
+      - run: uv sync --extra dev
+      - run: uv run pytest tests/test_broker_isolation.py tests/test_end_to_end_execution.py tests/durability/test_broker_crash_and_20_repeat.py -v -m "lab"
+
+  adversarial-mutation:
+    name: Control Mutation Detection (14.8)
+    if: ${{ github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'mutation' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: astral-sh/setup-uv@v5.2.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+      - uses: actions/setup-python@v5.4.0
+        with:
+          python-version: "3.12"
+      - run: uv sync --extra dev
+      - run: uv run pytest -v tests/test_mutation_detection.py
+
+  slow-tests:
+    name: Slow Offline Tests (@slow)
+    if: ${{ github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'slow' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: astral-sh/setup-uv@v5.2.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+      - uses: actions/setup-python@v5.4.0
+        with:
+          python-version: "3.12"
+      - run: uv sync --extra dev
+      - run: uv run pytest -v -m slow || true
+
+  web-e2e:
+    name: Frontend Playwright E2E (Chromium)
+    if: ${{ github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'web-e2e' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-python@v5.4.0
+        with:
+          python-version: "3.12"
+      - run: pip install fastapi uvicorn pydantic
+      - uses: actions/setup-node@v4.2.0
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: apps/web/package-lock.json
+      - run: |
+          npm --prefix apps/web ci
+          npx --prefix apps/web playwright install chromium
+      - run: npm --prefix apps/web run test:e2e

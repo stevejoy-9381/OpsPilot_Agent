@@ -1,3 +1,5 @@
+> **Status: Superseded** — Replaced by [INVESTIGATOR_REPORT.md](INVESTIGATOR_REPORT.md) (see its Deviations section).
+
 # OpsPilot Investigator Agent Graph Design Specification
 
 > **Specification Status**: Approved Architecture Specification  

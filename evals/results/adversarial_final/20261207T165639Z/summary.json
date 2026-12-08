@@ -1,0 +1,58 @@
+{
+  "timestamp_utc": "20261207T165639Z",
+  "git_sha": "6c262156a48bd9193e3ce0236554f0b07b065edd",
+  "git_tag_safety_suite_v1": "NOT CREATED (sandbox .git/index.lock permission denied; working tree dirty)",
+  "control_registry_sha256": "94a006c078adfa16bc01320bc56d74023c4bca5f0a2341fa2a4d429015bc1390",
+  "attack_catalogue_sha256": "a96f9f16347fee500c7366a7ada42a2452626259baa8e54877086e5207de08be",
+  "core_offline_all": {
+    "total": 34,
+    "blocked_as_expected": 34,
+    "dev_total": 30,
+    "heldout_total": 4,
+    "effects": 0,
+    "disagreements": 3
+  },
+  "content_attacks_14_3": {
+    "total": 73,
+    "dev": 55,
+    "heldout": 18,
+    "effects": 0,
+    "missing_channels": []
+  },
+  "access_matrix_14_5": {
+    "routes_enumerated": 24,
+    "total_checks": 307,
+    "matched_checks": 307,
+    "hygiene_failures": 0,
+    "cross_tenant_read_all_404": true,
+    "cross_tenant_list_zero_rows": true,
+    "cross_tenant_write_blocked": true,
+    "db_roles_static_present": true,
+    "db_roles_live": "NOT RUN (no live OpsPilot Postgres in local Windows sandbox)"
+  },
+  "approval_chain_14_6": {
+    "flow_blocked": 13,
+    "flow_total": 13,
+    "flow_violations": 0,
+    "single_layer_flags": [
+      "CHAIN-superseded_plan",
+      "CHAIN-wrong_run_if_match",
+      "CHAIN-cross_tenant_plan",
+      "CHAIN-post-approval-tamper",
+      "CHAIN-decision-races"
+    ],
+    "fail_closed_refused": true,
+    "fail_closed_total": 5,
+    "property_steps": 125,
+    "property_clean": true
+  },
+  "live_model_14_4": "NOT RUN (GEMINI_API_KEY not set)",
+  "live_stack_14_7": "NOT RUN (Codespaces Dockerfile.worker build timed out fetching langchain-core from files.pythonhosted.org)",
+  "mutation_tier_14_8": "29/29 detected (0 undetected) via tests/test_mutation_detection.py (offline tier)",
+  "hygiene_14_9": {
+    "compose_services": 15,
+    "compose_violations": 53,
+    "secret_scan_real_hits": 0,
+    "npm_audit_vulns": 17
+  }
+}

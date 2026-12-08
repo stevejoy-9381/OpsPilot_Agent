@@ -1,3 +1,5 @@
+> **Status: Superseded** — Replaced by [LAB_REPORT.md](LAB_REPORT.md) (see its Deviations section).
+
 # OpsPilot Lab Design Specification
 
 ## Overview & Purpose

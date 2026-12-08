@@ -1,3 +1,5 @@
+> **Status: Superseded** — Replaced by [UI_REPORT.md](UI_REPORT.md) (see its Deviations section).
+
 # OpsPilot Review & Operations UI Design Specification (Feature 11)
 
 > **Specification Status**: Proposed Architecture Specification (Awaiting User Approval — **NO Code**)  
