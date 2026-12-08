@@ -93,6 +93,7 @@ def _seed_pg_plan(
     expires_at = now + timedelta(seconds=ttl_seconds)
 
     session.add(TenantModel(id=tenant_id, name="PG Test", slug=f"pg-{tenant_id.hex[:8]}"))
+    session.flush()
     session.add(
         UserModel(
             id=user_id,
@@ -114,6 +115,7 @@ def _seed_pg_plan(
             opened_at=now,
         )
     )
+    session.flush()
     session.add(
         RunModel(
             id=run_id,
@@ -125,6 +127,7 @@ def _seed_pg_plan(
             max_calls=8,
         )
     )
+    session.flush()
     phash = plan_hash(
         run_id=str(run_id),
         tenant_id=str(tenant_id),

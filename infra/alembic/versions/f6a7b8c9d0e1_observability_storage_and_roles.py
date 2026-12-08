@@ -381,6 +381,7 @@ def upgrade() -> None:
 
         -- Role-specific policies for worker, broker, verifier (kind/purpose scoped)
         CREATE POLICY worker_llm_calls_policy ON app.llm_calls
+        AS RESTRICTIVE
         FOR ALL
         TO opspilot_worker
         USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
@@ -390,6 +391,7 @@ def upgrade() -> None:
         );
 
         CREATE POLICY worker_trace_spans_policy ON app.trace_spans
+        AS RESTRICTIVE
         FOR ALL
         TO opspilot_worker
         USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
@@ -436,6 +438,10 @@ def upgrade() -> None:
 
         -- Verifier: INSERT-only on trace_spans (kind='verifier')
         GRANT INSERT ON app.trace_spans TO opspilot_verifier;
+
+        -- Migrator: retention purge executes as opspilot_migrator (SECURITY DEFINER)
+        GRANT SELECT, UPDATE ON app.runs, app.llm_calls TO opspilot_migrator;
+        GRANT SELECT, DELETE ON app.trace_spans TO opspilot_migrator;
         """
     )
 
