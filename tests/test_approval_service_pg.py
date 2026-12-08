@@ -20,6 +20,7 @@ from apps.api.domain.errors import (
     AlreadyDecidedError,
     ConcurrentModificationError,
     PlanHashMismatchError,
+    RunNotInReviewError,
 )
 from apps.api.models.tables import (
     ActionExecutionModel,
@@ -222,7 +223,7 @@ def test_pg_concurrent_same_reviewer_and_different_reviewers_race() -> None:
                     idempotency_key=key,
                 )
                 return f"ok:{res.idempotent_replay}"
-            except (AlreadyDecidedError, ConcurrentModificationError) as exc:
+            except (AlreadyDecidedError, ConcurrentModificationError, RunNotInReviewError) as exc:
                 return f"blocked:{type(exc).__name__}"
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:

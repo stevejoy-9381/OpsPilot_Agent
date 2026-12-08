@@ -400,15 +400,28 @@ def upgrade() -> None:
             AND kind IN ('run', 'node', 'llm', 'tool')
         );
 
+        CREATE OR REPLACE FUNCTION app.fn_run_belongs_to_tenant(p_run_id UUID, p_tenant_id UUID)
+        RETURNS BOOLEAN
+        LANGUAGE sql
+        STABLE
+        SECURITY DEFINER
+        SET search_path = app, pg_temp
+        AS $$
+            SELECT EXISTS (
+                SELECT 1 FROM app.runs r
+                WHERE r.id = p_run_id AND r.tenant_id = p_tenant_id
+            );
+        $$;
+        ALTER FUNCTION app.fn_run_belongs_to_tenant(UUID, UUID) OWNER TO opspilot_migrator;
+        REVOKE ALL ON FUNCTION app.fn_run_belongs_to_tenant(UUID, UUID) FROM PUBLIC;
+        GRANT EXECUTE ON FUNCTION app.fn_run_belongs_to_tenant(UUID, UUID) TO opspilot_broker, opspilot_verifier;
+
         CREATE POLICY broker_trace_spans_insert_policy ON app.trace_spans
         FOR INSERT
         TO opspilot_broker
         WITH CHECK (
             kind = 'broker'
-            AND EXISTS (
-                SELECT 1 FROM app.runs r
-                WHERE r.id = run_id AND r.tenant_id = tenant_id
-            )
+            AND app.fn_run_belongs_to_tenant(run_id, tenant_id)
         );
 
         CREATE POLICY verifier_trace_spans_insert_policy ON app.trace_spans
@@ -416,10 +429,7 @@ def upgrade() -> None:
         TO opspilot_verifier
         WITH CHECK (
             kind = 'verifier'
-            AND EXISTS (
-                SELECT 1 FROM app.runs r
-                WHERE r.id = run_id AND r.tenant_id = tenant_id
-            )
+            AND app.fn_run_belongs_to_tenant(run_id, tenant_id)
         );
 
         -- Revoke default privileges first (0002_schemas_and_roles granted DML by default to api/worker)
@@ -454,6 +464,7 @@ def downgrade() -> None:
 
         DROP POLICY IF EXISTS verifier_trace_spans_insert_policy ON app.trace_spans;
         DROP POLICY IF EXISTS broker_trace_spans_insert_policy ON app.trace_spans;
+        DROP FUNCTION IF EXISTS app.fn_run_belongs_to_tenant(UUID, UUID);
         DROP POLICY IF EXISTS worker_trace_spans_policy ON app.trace_spans;
         DROP POLICY IF EXISTS worker_llm_calls_policy ON app.llm_calls;
         DROP POLICY IF EXISTS tenant_isolation_policy_run_costs ON app.run_costs;
