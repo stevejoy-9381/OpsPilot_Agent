@@ -138,8 +138,16 @@ def test_sealed_dir_refuses_repo_paths() -> None:
 
 
 def test_generator_never_imports_vault() -> None:
-    # Ensure importing evals.cases.generate does not pull in lab.controller.vault
-    assert "lab.controller.vault" not in sys.modules
+    # Ensure importing evals.cases.generate in a clean interpreter does not pull in lab.controller.vault
+    import subprocess
+
+    subprocess.check_call(
+        [
+            sys.executable,
+            "-c",
+            "import sys, evals.cases.generate; assert 'lab.controller.vault' not in sys.modules",
+        ]
+    )
 
 
 def test_cli_validate_list_stats(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

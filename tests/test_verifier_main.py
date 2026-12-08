@@ -305,7 +305,7 @@ async def test_verifier_main_pg_lifecycle_and_crash_resume():
         with conn.cursor() as cur:
             cur.execute("UPDATE app.runs SET updated_at = clock_timestamp() - interval '500 seconds' WHERE id = %s", (run_wd,))
 
-    escalated = svc_rec.run_watchdog(now=datetime.now(timezone.utc) + timedelta(seconds=500))
+    escalated = svc_rec.run_watchdog()
     assert escalated >= 1
     with SessionLocal() as s:
         r = s.get(RunModel, run_wd)

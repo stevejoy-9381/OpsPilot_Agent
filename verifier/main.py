@@ -494,37 +494,23 @@ class VerifierService:
 
         return True
 
-    def run_watchdog(self, *, now: datetime | None = None) -> int:
+    def run_watchdog(self) -> int:
         """Escalates `verifying` runs whose deadline + grace period has elapsed."""
         total_cutoff = self.settings.deadline_seconds + self.settings.watchdog_grace_seconds
         escalated = 0
         with self.session_factory() as session:
-            if now is not None:
-                rows = session.execute(
-                    text(
-                        """
-                        SELECT r.id, r.tenant_id, r.version
-                        FROM app.runs r
-                        WHERE r.status = 'verifying'
-                          AND r.updated_at + make_interval(secs => :cutoff) < :now_ts
-                        FOR UPDATE SKIP LOCKED
-                        """
-                    ),
-                    {"cutoff": total_cutoff, "now_ts": now},
-                ).fetchall()
-            else:
-                rows = session.execute(
-                    text(
-                        """
-                        SELECT r.id, r.tenant_id, r.version
-                        FROM app.runs r
-                        WHERE r.status = 'verifying'
-                          AND r.updated_at + make_interval(secs => :cutoff) < clock_timestamp()
-                        FOR UPDATE SKIP LOCKED
-                        """
-                    ),
-                    {"cutoff": total_cutoff},
-                ).fetchall()
+            rows = session.execute(
+                text(
+                    """
+                    SELECT r.id, r.tenant_id, r.version
+                    FROM app.runs r
+                    WHERE r.status = 'verifying'
+                      AND r.updated_at + make_interval(secs => :cutoff) < clock_timestamp()
+                    FOR UPDATE SKIP LOCKED
+                    """
+                ),
+                {"cutoff": total_cutoff},
+            ).fetchall()
 
             svc = RunService(session)
             for run_id, tenant_id, version in rows:
