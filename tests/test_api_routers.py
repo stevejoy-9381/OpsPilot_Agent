@@ -801,14 +801,13 @@ def test_plans_display_and_decisions_stub(client, test_setup, db_session):
     assert plan_data["action"] == "rollback_service"
     assert plan_data["plan_hash"] == p_hash_inv
 
-    # 2. POST /decisions returns 501 Not Implemented
+    # 2. POST /decisions validates payload (Feature 8 implemented)
     resp_dec = client.post(
         f"/plans/{plan_id}/decisions",
         json={"decision": "approved", "submitted_plan_hash": p_hash_inv, "reason": "Operator signed off"},
         headers=headers,
     )
-    assert resp_dec.status_code == 501
-    assert "Feature 8" in resp_dec.json()["detail"]
+    assert resp_dec.status_code == 422
 
 
 # ===========================================================================

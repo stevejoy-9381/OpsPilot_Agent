@@ -198,10 +198,9 @@ class VerificationRepository:
             )
             .where(ActionExecutionModel.id == latest[0])
         )
-        plan_model = self.session.scalar(
-            select(ActionPlanModel)
-            .options(
-                load_only(
+        plan_row = (
+            self.session.execute(
+                select(
                     ActionPlanModel.id,
                     ActionPlanModel.run_id,
                     ActionPlanModel.tenant_id,
@@ -212,11 +211,13 @@ class VerificationRepository:
                     ActionPlanModel.rollback_to_version,
                     ActionPlanModel.plan_hash,
                     ActionPlanModel.status,
-                )
+                ).where(ActionPlanModel.id == latest[1])
             )
-            .where(ActionPlanModel.id == latest[1])
+            .mappings()
+            .one_or_none()
         )
-        assert run_model is not None and exec_model is not None and plan_model is not None
+        assert run_model is not None and exec_model is not None and plan_row is not None
+        plan_model = ActionPlanModel(**dict(plan_row))
         return run_model, exec_model, plan_model
 
     def heartbeat(

@@ -174,7 +174,7 @@ def test_plan_action_service_consistency_constraint(migrated_db: str) -> None:
                 cur.execute(
                     """
                     INSERT INTO app.action_plans (run_id, tenant_id, action, service, plan_hash, expires_at)
-                    VALUES (%s, %s, 'rollback_service', NULL, 'hash123', clock_timestamp());
+                    VALUES (%s, %s, 'rollback_service', NULL, 'hash123', clock_timestamp() + interval '1 hour');
                     """,
                     (run_id, tenant_id),
                 )
@@ -187,7 +187,7 @@ def test_plan_action_service_consistency_constraint(migrated_db: str) -> None:
                 cur.execute(
                     """
                     INSERT INTO app.action_plans (run_id, tenant_id, action, service, plan_hash, expires_at)
-                    VALUES (%s, %s, 'no_action', 'orders', 'hash123', clock_timestamp());
+                    VALUES (%s, %s, 'no_action', 'orders', 'hash123', clock_timestamp() + interval '1 hour');
                     """,
                     (run_id, tenant_id),
                 )
@@ -235,14 +235,14 @@ def test_unique_action_key_constraint(migrated_db: str) -> None:
             cur.execute(
                 """
                 INSERT INTO app.action_plans (id, run_id, tenant_id, action, service, plan_hash, expires_at)
-                VALUES (%s, %s, %s, 'rollback_service', 'orders', %s, clock_timestamp());
+                VALUES (%s, %s, %s, 'rollback_service', 'orders', %s, clock_timestamp() + interval '1 hour');
                 """,
                 (plan_id1, run_id, tenant_id, hash1),
             )
             cur.execute(
                 """
                 INSERT INTO app.action_plans (id, run_id, tenant_id, action, service, plan_hash, expires_at)
-                VALUES (%s, %s, %s, 'rollback_service', 'orders', %s, clock_timestamp());
+                VALUES (%s, %s, %s, 'rollback_service', 'orders', %s, clock_timestamp() + interval '1 hour');
                 """,
                 (plan_id2, run_id, tenant_id, hash1),
             )
@@ -312,7 +312,7 @@ def test_unique_plan_reviewer_approval_constraint(migrated_db: str) -> None:
             cur.execute(
                 """
                 INSERT INTO app.action_plans (id, run_id, tenant_id, action, service, plan_hash, expires_at)
-                VALUES (%s, %s, %s, 'rollback_service', 'orders', %s, clock_timestamp());
+                VALUES (%s, %s, %s, 'rollback_service', 'orders', %s, clock_timestamp() + interval '1 hour');
                 """,
                 (plan_id, run_id, tenant_id, plan_hash),
             )
@@ -377,7 +377,7 @@ def test_action_plan_immutability_trigger(migrated_db: str) -> None:
             cur.execute(
                 """
                 INSERT INTO app.action_plans (id, run_id, tenant_id, action, service, plan_hash, expires_at)
-                VALUES (%s, %s, %s, 'rollback_service', 'orders', %s, clock_timestamp());
+                VALUES (%s, %s, %s, 'rollback_service', 'orders', %s, clock_timestamp() + interval '1 hour');
                 """,
                 (plan_id, run_id, tenant_id, plan_hash),
             )
@@ -402,8 +402,14 @@ def test_role_privileges_and_schema_isolation(migrated_db: str) -> None:
     - opspilot_checkpointer cannot access app tables.
     - opspilot_checkpointer can setup LangGraph tables in checkpoints schema.
     """
+    from urllib.parse import urlparse, urlunparse
+
+    parsed_db = urlparse(migrated_db)
+    host_port = f"{parsed_db.hostname or '127.0.0.1'}:{parsed_db.port or 5432}"
+
     # 1. Test opspilot_api role: DML allowed, DDL forbidden
-    api_conn_url = "postgresql://opspilot_api:opspilot_api_dev_pw@127.0.0.1:54333/opspilot"
+    api_pw = os.environ.get("OPSPILOT_API_PASSWORD", "opspilot_api_dev_pw")
+    api_conn_url = urlunparse(parsed_db._replace(netloc=f"opspilot_api:{api_pw}@{host_port}"))
     with psycopg.connect(api_conn_url) as conn:
         with conn.cursor() as cur:
             # Read allowed
@@ -416,9 +422,8 @@ def test_role_privileges_and_schema_isolation(migrated_db: str) -> None:
         conn.rollback()
 
     # 2. Test opspilot_checkpointer role: cannot read app tables
-    chk_conn_url = (
-        "postgresql://opspilot_checkpointer:opspilot_checkpointer_dev_pw@127.0.0.1:54333/opspilot"
-    )
+    chk_pw = os.environ.get("OPSPILOT_CHECKPOINTER_PASSWORD", "opspilot_checkpointer_dev_pw")
+    chk_conn_url = urlunparse(parsed_db._replace(netloc=f"opspilot_checkpointer:{chk_pw}@{host_port}"))
     with psycopg.connect(chk_conn_url) as conn:
         with conn.cursor() as cur:
             with pytest.raises(psycopg.errors.InsufficientPrivilege):
